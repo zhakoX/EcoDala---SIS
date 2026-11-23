@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.Achievement
 import com.ecodala.core.localization.LocalEcoStrings
@@ -60,7 +60,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 fun AchievementsRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: AchievementsViewModel = viewModel()
+    viewModel: AchievementsViewModel = koinViewModel()
 ) {
     val achievements by viewModel.achievements.collectAsStateWithLifecycle()
 

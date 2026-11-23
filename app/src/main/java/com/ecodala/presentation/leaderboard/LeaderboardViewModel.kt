@@ -3,6 +3,7 @@ package com.ecodala.presentation.leaderboard
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ecodala.data.dummy.DummyEcoData
+import com.ecodala.data.local.LocalProfileStore
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.LeaderboardEntry
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,8 @@ data class FacultyLeaderboardSummary(
 }
 
 class LeaderboardViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository,
+    private val profileStore: LocalProfileStore,
 ) : ViewModel() {
     private val currentUserPoints = DummyEcoData.pointsLedger
         .filter { it.userId == DummyEcoData.currentUser.id }
@@ -112,7 +114,7 @@ class LeaderboardViewModel(
 
     init {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(repository.data, com.ecodala.data.local.LocalProfileStore.profile) { data, profile -> data to profile }
+            kotlinx.coroutines.flow.combine(repository.data, profileStore.profile) { data, profile -> data to profile }
                 .collect {
                     repository.leaderboard().onSuccess { _entries.value = rankEntries(it) }
                     val addedPoints = repository.data.value.ecoPoints - DummyEcoData.currentUser.ecoPoints

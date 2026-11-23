@@ -5,18 +5,18 @@ import com.ecodala.core.settings.AppSettings
 import com.ecodala.core.settings.AppSettingsStore
 import kotlinx.coroutines.flow.StateFlow
 
-class SettingsViewModel : ViewModel() {
-    val uiState: StateFlow<AppSettings> = AppSettingsStore.settings
+class SettingsViewModel(private val settingsStore: AppSettingsStore) : ViewModel() {
+    val uiState: StateFlow<AppSettings> = settingsStore.settings
 
     fun setDarkModeEnabled(value: Boolean) {
-        AppSettingsStore.update { it.copy(darkModeEnabled = value) }
+        settingsStore.update { it.copy(darkModeEnabled = value) }
     }
 
     fun setPreferredUnit(value: String) {
-        AppSettingsStore.update { it.copy(preferredUnit = value) }
+        settingsStore.update { it.copy(preferredUnit = value) }
     }
 
     fun setAppLanguage(value: String) {
-        AppSettingsStore.update { it.copy(appLanguageTag = value) }
+        settingsStore.update { it.copy(appLanguageTag = value) }
     }
 }

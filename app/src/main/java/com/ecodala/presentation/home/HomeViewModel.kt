@@ -3,6 +3,7 @@ package com.ecodala.presentation.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ecodala.data.dummy.DummyEcoData
+import com.ecodala.data.local.LocalProfileStore
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.EcoRatingCalculator
 import com.ecodala.domain.usecase.GetAchievementProgressUseCase
@@ -48,19 +49,19 @@ data class HomeAchievementUi(
 )
 
 class HomeViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository,
+    private val profileStore: LocalProfileStore,
+    private val getPointsWalletUseCase: GetPointsWalletUseCase,
+    private val getMonthlyImpactUseCase: GetMonthlyImpactUseCase,
+    private val getStreakSummaryUseCase: GetStreakSummaryUseCase,
+    private val getAchievementProgressUseCase: GetAchievementProgressUseCase,
 ) : ViewModel() {
-    private val pointsRepository = repository
-    private val getPointsWalletUseCase = GetPointsWalletUseCase(pointsRepository)
-    private val getMonthlyImpactUseCase = GetMonthlyImpactUseCase(pointsRepository)
-    private val getStreakSummaryUseCase = GetStreakSummaryUseCase(pointsRepository)
-    private val getAchievementProgressUseCase = GetAchievementProgressUseCase(pointsRepository)
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(repository.data, com.ecodala.data.local.LocalProfileStore.profile) { data, profile -> data to profile }
+            kotlinx.coroutines.flow.combine(repository.data, profileStore.profile) { data, profile -> data to profile }
                 .collect { loadPointsEconomy() }
         }
     }

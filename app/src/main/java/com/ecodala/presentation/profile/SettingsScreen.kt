@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.settings.AppSettings
 import com.ecodala.core.ui.theme.EcoDalaTheme
@@ -55,7 +55,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 fun SettingsRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SettingsViewModel = viewModel()
+    viewModel: SettingsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

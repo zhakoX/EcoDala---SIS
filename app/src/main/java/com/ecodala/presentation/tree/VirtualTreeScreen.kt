@@ -59,7 +59,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.BuildConfig
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.TreeGrowthEvent
@@ -74,7 +74,7 @@ import java.time.Month
 fun VirtualTreeRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: VirtualTreeViewModel = viewModel()
+    viewModel: VirtualTreeViewModel = koinViewModel()
 ) {
     val tree by viewModel.tree.collectAsStateWithLifecycle()
 

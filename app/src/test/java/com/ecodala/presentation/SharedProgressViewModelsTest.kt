@@ -1,5 +1,13 @@
 package com.ecodala.presentation
 
+import com.ecodala.data.local.EcoLocalCache
+import com.ecodala.data.local.LocalProfileStore
+import com.ecodala.core.settings.AppSettingsStore
+import com.ecodala.domain.usecase.GetMonthlyImpactUseCase
+import com.ecodala.domain.usecase.GetPointsWalletUseCase
+import com.ecodala.domain.usecase.GetStreakSummaryUseCase
+import com.ecodala.domain.usecase.GetAchievementProgressUseCase
+
 import androidx.lifecycle.ViewModelStore
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.EcoRatingCalculator
@@ -25,15 +33,19 @@ class SharedProgressViewModelsTest {
     @get:Rule val dispatcher = MainDispatcherRule()
 
     @Test fun submissionReachesEveryRetainedProgressViewModel() = runTest {
-        val repository = LocalEcoRepository(0)
-        val home = HomeViewModel(repository)
-        val profile = ProfileViewModel(repository)
+        val repository = LocalEcoRepository(0, EcoLocalCache, LocalProfileStore)
+        val wallet = GetPointsWalletUseCase(repository)
+        val impact = GetMonthlyImpactUseCase(repository)
+        val streak = GetStreakSummaryUseCase(repository)
+        val achievementProgress = GetAchievementProgressUseCase(repository)
+        val home = HomeViewModel(repository, LocalProfileStore, wallet, impact, streak, achievementProgress)
+        val profile = ProfileViewModel(repository, LocalProfileStore, wallet, impact, streak)
         val history = RecyclingHistoryViewModel(repository)
         val tree = VirtualTreeViewModel(repository)
-        val leaderboard = LeaderboardViewModel(repository)
+        val leaderboard = LeaderboardViewModel(repository, LocalProfileStore)
         val challenges = ChallengesViewModel(repository)
-        val achievements = AchievementsViewModel(repository)
-        val submit = SubmitWasteViewModel(repository)
+        val achievements = AchievementsViewModel(repository, achievementProgress)
+        val submit = SubmitWasteViewModel(repository, AppSettingsStore)
         val store = ViewModelStore()
         listOf(home, profile, history, tree, leaderboard, challenges, achievements, submit)
             .forEachIndexed { index, model -> store.put(index.toString(), model) }

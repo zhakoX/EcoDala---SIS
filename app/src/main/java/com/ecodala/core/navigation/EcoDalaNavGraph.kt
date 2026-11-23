@@ -76,8 +76,9 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
 
             composable(EcoDalaRoute.RecyclingPointDetails.route, arguments = listOf(
                 androidx.navigation.navArgument("pointId") { type = androidx.navigation.NavType.StringType }
-            )) {
+            )) { entry ->
                 RecyclingPointDetailsRoute(
+                    pointId = entry.arguments?.getString("pointId").orEmpty(),
                     onBackClick = { navController.popBackStack() },
                 )
             }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class VirtualTreeViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository
 ) : ViewModel() {
     private val _tree = MutableStateFlow(buildTreeFromPoints(DummyEcoData.currentUser.ecoPoints))
     val tree: StateFlow<VirtualTree> = _tree.asStateFlow()

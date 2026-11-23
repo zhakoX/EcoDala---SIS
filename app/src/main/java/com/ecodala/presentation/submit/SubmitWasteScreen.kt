@@ -49,7 +49,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.domain.model.WasteType
 import com.ecodala.presentation.waste_photo.WastePhotoSection
 import com.ecodala.core.localization.LocalEcoStrings
@@ -66,7 +66,7 @@ fun SubmitWasteRoute(
     onBackClick: () -> Unit,
     onSubmitClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SubmitWasteViewModel = viewModel()
+    viewModel: SubmitWasteViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

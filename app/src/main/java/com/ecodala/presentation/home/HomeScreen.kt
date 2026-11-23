@@ -55,7 +55,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.settings.AppSettingsStore
 import com.ecodala.core.ui.adaptive.horizontalScreenPadding
@@ -74,10 +75,11 @@ fun HomeRoute(
     onTreeClick: () -> Unit,
     onAchievementsClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+    val settingsStore: AppSettingsStore = koinInject()
+    val settings by settingsStore.settings.collectAsStateWithLifecycle()
 
     HomeScreen(
         uiState = uiState,
@@ -90,7 +92,7 @@ fun HomeRoute(
         onTreeClick = onTreeClick,
         onAchievementsClick = onAchievementsClick,
         onLanguageSelected = { languageTag ->
-            AppSettingsStore.update { it.copy(appLanguageTag = languageTag) }
+            settingsStore.update { it.copy(appLanguageTag = languageTag) }
         },
         modifier = modifier
     )

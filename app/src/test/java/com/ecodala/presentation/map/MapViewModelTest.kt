@@ -1,5 +1,8 @@
 package com.ecodala.presentation.map
 
+import com.ecodala.data.local.EcoLocalCache
+import com.ecodala.data.local.LocalProfileStore
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
 import com.ecodala.data.remote.OverpassApi
@@ -30,7 +33,7 @@ class MapViewModelTest {
                 return OverpassResponse(listOf(point), null)
             }
         })
-        val model = MapViewModel(SavedStateHandle(), LocalEcoRepository(0, remote))
+        val model = MapViewModel(SavedStateHandle(), LocalEcoRepository(0, EcoLocalCache, LocalProfileStore), remote)
         advanceUntilIdle()
         assertNotNull(model.uiState.value.errorMessage)
         assertTrue(model.uiState.value.allPoints.any { it.name == "Ecosen" })
@@ -49,7 +52,8 @@ class MapViewModelTest {
     }
 
     @Test fun searchAndCategory_matchEveryAcceptedTypeNotJustPrimaryType() = runTest {
-        val model = MapViewModel(SavedStateHandle(), LocalEcoRepository(10))
+        val repository = LocalEcoRepository(10, EcoLocalCache, LocalProfileStore)
+        val model = MapViewModel(SavedStateHandle(), repository, repository)
         advanceUntilIdle()
         assertEquals(12, model.uiState.value.filteredPoints.size)
         model.onSearchQueryChange("campus")
@@ -62,9 +66,9 @@ class MapViewModelTest {
     }
 
     @Test fun favouriteToggle_andSavedSearchSurviveViewModelRecreation() = runTest {
-        val repository = LocalEcoRepository(10)
+        val repository = LocalEcoRepository(10, EcoLocalCache, LocalProfileStore)
         val handle = SavedStateHandle()
-        val model = MapViewModel(handle, repository)
+        val model = MapViewModel(handle, repository, repository)
         advanceUntilIdle()
         model.onSearchQueryChange("campus")
         model.onCategorySelected(WasteType.Paper)
@@ -73,7 +77,7 @@ class MapViewModelTest {
         assertTrue("point-5" in model.uiState.value.favouriteIds)
         val restoredHandle = SavedStateHandle(mapOf("search" to handle.get<String>("search"), "category" to handle.get<String>("category")))
         clear(model)
-        val restored = MapViewModel(restoredHandle, repository)
+        val restored = MapViewModel(restoredHandle, repository, repository)
         advanceUntilIdle()
         assertEquals("campus", restored.uiState.value.searchQuery)
         assertEquals(WasteType.Paper, restored.uiState.value.selectedWasteType)
@@ -85,7 +89,8 @@ class MapViewModelTest {
     }
 
     @Test fun errorRetry_keepsErrorUntilSimulationIsDisabled() = runTest {
-        val model = MapViewModel(SavedStateHandle(), LocalEcoRepository(10))
+        val repository = LocalEcoRepository(10, EcoLocalCache, LocalProfileStore)
+        val model = MapViewModel(SavedStateHandle(), repository, repository)
         assertTrue(model.uiState.value.isLoading)
         advanceUntilIdle()
         model.onDemoErrorClick()

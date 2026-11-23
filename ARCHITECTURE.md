@@ -40,8 +40,9 @@ presentation → domain ← data
 domain не импортирует data, Android или Compose.
 Иконки и цвета WasteType находятся в core/ui/model/WasteTypeVisuals.kt.
 Число завершённых заданий приходит в use case через PointsEconomyRepository.
-Создание конкретных репозиториев пока выполняется в Route/ViewModel; отдельного DI-фреймворка нет.
-Большинство экранов используют `LocalEcoRepository`. Он хранит общий прогресс, избранное и заявки, а запросы точек отправляет в `OverpassRecyclingPointsRepository`.
+EcoDalaApplication запускает Koin. В di/NetworkModule.kt находятся OkHttpClient, Retrofit и OverpassApi. В di/AppModule.kt зарегистрированы репозитории, сценарии и ViewModel.
+
+Экран карты получает MapViewModel через koinViewModel(). MapViewModel принимает RecyclingPointsRepository, а Koin передаёт ему OverpassRecyclingPointsRepository с OverpassApi. Карта и детали используют один экземпляр этого репозитория. LocalEcoRepository отдельно хранит прогресс и избранное.
 
 Пример для защиты: экран карты передаёт нажатия в `MapViewModel` и читает её `StateFlow`. При открытии карты ViewModel запрашивает точки Алматы. Retrofit получает JSON от Overpass, репозиторий превращает его в список точек. Если сеть недоступна, карта показывает сохранённые точки и кнопку «Повторить».
 

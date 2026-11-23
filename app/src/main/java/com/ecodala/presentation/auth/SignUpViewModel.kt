@@ -18,7 +18,7 @@ sealed interface SignUpState {
     data class Error(val message: String) : SignUpState
 }
 
-class SignUpViewModel : ViewModel() {
+class SignUpViewModel(private val auth: FirebaseAuth) : ViewModel() {
     private val _state = MutableStateFlow<SignUpState>(SignUpState.Idle)
     val state = _state.asStateFlow()
 
@@ -36,7 +36,7 @@ class SignUpViewModel : ViewModel() {
         }
 
         _state.value = SignUpState.Loading
-        FirebaseAuth.getInstance().createUserWithEmailAndPassword(address, password)
+        auth.createUserWithEmailAndPassword(address, password)
             .addOnCompleteListener { task ->
                 _state.value = if (task.isSuccessful) {
                     SignUpState.Success(address)

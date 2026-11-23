@@ -50,7 +50,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.RecyclingPoint
 import com.ecodala.domain.model.WasteType
@@ -73,7 +73,7 @@ import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 fun MapRoute(
     onPointDetailsClick: (String) -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: MapViewModel = viewModel()
+    viewModel: MapViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current

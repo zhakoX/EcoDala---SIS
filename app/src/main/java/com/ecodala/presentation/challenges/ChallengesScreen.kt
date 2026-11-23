@@ -51,7 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.Challenge
 import com.ecodala.domain.model.ChallengeStatus
@@ -65,7 +65,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 fun ChallengesRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: ChallengesViewModel = viewModel()
+    viewModel: ChallengesViewModel = koinViewModel()
 ) {
     val challenges by viewModel.challenges.collectAsStateWithLifecycle()
 

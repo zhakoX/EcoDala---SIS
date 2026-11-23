@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.RecyclingPoint
 import com.ecodala.domain.model.WasteType
+import com.ecodala.domain.repository.RecyclingPointsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -33,9 +35,10 @@ data class MapUiState(
         }
 }
 
-class MapViewModel @JvmOverloads constructor(
+class MapViewModel(
     private val savedStateHandle: SavedStateHandle,
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository,
+    private val recyclingPointsRepository: RecyclingPointsRepository,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState(
         searchQuery = savedStateHandle["search"] ?: "",
@@ -58,11 +61,21 @@ class MapViewModel @JvmOverloads constructor(
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedPoint = null) }
             val demoErrorEnabled = _uiState.value.demoErrorEnabled
-            val result = repository.recyclingPoints(demoErrorEnabled)
+            val result = if (demoErrorEnabled) {
+                repository.simulatePointsError()
+            } else {
+                try {
+                    Result.success(recyclingPointsRepository.loadPoints())
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Result.failure(error)
+                }
+            }
             val error = result.exceptionOrNull()
             val points = if (error != null && !demoErrorEnabled) {
                 Log.w("EcoDala.Map", "Overpass request failed", error)
-                repository.offlineRecyclingPoints()
+                recyclingPointsRepository.offlinePoints()
             } else {
                 result.getOrDefault(emptyList()).also {
                     if (error == null) Log.i("EcoDala.Map", "Loaded ${it.size} points from Overpass")

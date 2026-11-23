@@ -1,6 +1,7 @@
 package com.ecodala.presentation.submit
 
 import androidx.lifecycle.ViewModel
+import com.ecodala.core.settings.AppSettingsStore
 import androidx.lifecycle.viewModelScope
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.EcoRatingCalculator
@@ -29,12 +30,13 @@ enum class SubmitWasteMessage {
 }
 
 class SubmitWasteViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository,
+    settingsStore: AppSettingsStore,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SubmitWasteUiState())
     val uiState: StateFlow<SubmitWasteUiState> = _uiState.asStateFlow()
 
-    init { onUnitChange(com.ecodala.core.settings.AppSettingsStore.settings.value.preferredUnit) }
+    init { onUnitChange(settingsStore.settings.value.preferredUnit) }
 
     fun onQuantityChange(value: Int) {
         _uiState.update {

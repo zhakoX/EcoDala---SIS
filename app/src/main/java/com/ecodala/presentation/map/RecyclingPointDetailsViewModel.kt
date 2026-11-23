@@ -1,9 +1,9 @@
 package com.ecodala.presentation.map
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.data.repository.LocalEcoRepository
+import com.ecodala.domain.repository.RecyclingPointsRepository
+import kotlinx.coroutines.CancellationException
 import com.ecodala.domain.model.RecyclingPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,25 +18,30 @@ data class RecyclingPointDetailsUiState(
     val sustainableFact: String = "Recycling one ton of paper saves about 17 trees and thousands of liters of water."
 )
 
-class RecyclingPointDetailsViewModel @JvmOverloads constructor(
-    savedStateHandle: SavedStateHandle,
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+class RecyclingPointDetailsViewModel(
+    private val pointId: String,
+    private val repository: RecyclingPointsRepository
 ) : ViewModel() {
-    private val pointId: String? = savedStateHandle["pointId"]
 
     private val _uiState = MutableStateFlow(RecyclingPointDetailsUiState())
     val uiState: StateFlow<RecyclingPointDetailsUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            val id = pointId
-            if (id.isNullOrBlank()) {
+            if (pointId.isBlank()) {
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Recycling point not found") }
                 return@launch
             }
-            repository.recyclingPoint(id)
-                .onSuccess { point -> _uiState.update { it.copy(point = point, isLoading = false) } }
-                .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.message) } }
+            try {
+                val point = requireNotNull(repository.findPoint(pointId)) {
+                    "Recycling point not found: $pointId"
+                }
+                _uiState.update { it.copy(point = point, isLoading = false) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = error.message) }
+            }
         }
     }
 }

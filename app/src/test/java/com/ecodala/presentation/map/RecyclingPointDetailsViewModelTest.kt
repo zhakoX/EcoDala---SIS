@@ -1,6 +1,8 @@
 package com.ecodala.presentation.map
 
-import androidx.lifecycle.SavedStateHandle
+import com.ecodala.data.local.EcoLocalCache
+import com.ecodala.data.local.LocalProfileStore
+
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -14,15 +16,15 @@ import org.junit.Test
 class RecyclingPointDetailsViewModelTest {
     @get:Rule val dispatcher = MainDispatcherRule()
 
-    @Test fun pointIdFromSavedStateHandle_selectsTheExactPoint() = runTest {
-        val model = RecyclingPointDetailsViewModel(SavedStateHandle(mapOf("pointId" to "point-8")), LocalEcoRepository(10))
+    @Test fun pointIdParameterSelectsTheExactPoint() = runTest {
+        val model = RecyclingPointDetailsViewModel("point-8", LocalEcoRepository(10, EcoLocalCache, LocalProfileStore))
         advanceUntilIdle()
         assertEquals("point-8", model.uiState.value.point?.id)
         assertFalse(model.uiState.value.isLoading)
     }
 
     @Test fun missingIdShowsErrorWithoutCrashing() = runTest {
-        val model = RecyclingPointDetailsViewModel(SavedStateHandle(), LocalEcoRepository(0))
+        val model = RecyclingPointDetailsViewModel("", LocalEcoRepository(0, EcoLocalCache, LocalProfileStore))
         advanceUntilIdle()
         assertFalse(model.uiState.value.isLoading)
         assertNull(model.uiState.value.point)
@@ -30,7 +32,7 @@ class RecyclingPointDetailsViewModelTest {
     }
 
     @Test fun invalidIdShowsError_insteadOfAnotherPoint() = runTest {
-        val model = RecyclingPointDetailsViewModel(SavedStateHandle(mapOf("pointId" to "missing")), LocalEcoRepository(10))
+        val model = RecyclingPointDetailsViewModel("missing", LocalEcoRepository(10, EcoLocalCache, LocalProfileStore))
         advanceUntilIdle()
         assertNull(model.uiState.value.point)
         assertNotNull(model.uiState.value.errorMessage)

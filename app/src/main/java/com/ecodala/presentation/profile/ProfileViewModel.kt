@@ -40,12 +40,12 @@ data class ProfileUiState(
 }
 
 class ProfileViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository,
+    private val profileStore: LocalProfileStore,
+    private val getPointsWalletUseCase: GetPointsWalletUseCase,
+    private val getMonthlyImpactUseCase: GetMonthlyImpactUseCase,
+    private val getStreakSummaryUseCase: GetStreakSummaryUseCase,
 ) : ViewModel() {
-    private val pointsRepository = repository
-    private val getPointsWalletUseCase = GetPointsWalletUseCase(pointsRepository)
-    private val getMonthlyImpactUseCase = GetMonthlyImpactUseCase(pointsRepository)
-    private val getStreakSummaryUseCase = GetStreakSummaryUseCase(pointsRepository)
 
     private val _user = MutableStateFlow(localProfileUser())
     val user: StateFlow<EcoUser> = _user.asStateFlow()
@@ -56,7 +56,7 @@ class ProfileViewModel(
 
     init {
         viewModelScope.launch {
-            kotlinx.coroutines.flow.combine(repository.data, LocalProfileStore.profile) { data, profile -> data to profile }
+            kotlinx.coroutines.flow.combine(repository.data, profileStore.profile) { data, profile -> data to profile }
                 .collect { loadEconomy() }
         }
     }
@@ -102,7 +102,7 @@ class ProfileViewModel(
 
         viewModelScope.launch {
             try {
-                LocalProfileStore.updateProfile(fullName = name, email = email)
+                profileStore.updateProfile(fullName = name, email = email)
                 _user.update { it.copy(fullName = name, email = email) }
                 _uiState.update {
                     it.copy(isEditingProfile = false, editFullName = name, editEmail = email, profileSaved = true)
@@ -143,7 +143,7 @@ class ProfileViewModel(
     }
 
     private fun localProfileUser(): EcoUser {
-        val profile = LocalProfileStore.profile.value
+        val profile = profileStore.profile.value
         return DummyEcoData.currentUser.copy(
             fullName = profile.fullName ?: DummyEcoData.currentUser.fullName,
             email = profile.email ?: DummyEcoData.currentUser.email

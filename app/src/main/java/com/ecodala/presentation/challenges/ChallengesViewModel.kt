@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 class ChallengesViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository
 ) : ViewModel() {
     private val _challenges = MutableStateFlow(DummyEcoData.challenges)
     val challenges: StateFlow<List<Challenge>> = _challenges.asStateFlow()

@@ -27,6 +27,7 @@ import com.ecodala.core.logging.AppLogger
 import com.ecodala.core.navigation.EcoDalaApp
 import com.ecodala.core.settings.AppSettingsStore
 import com.ecodala.core.ui.theme.EcoDalaTheme
+import org.koin.android.ext.android.inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,6 +35,10 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val repository: LocalEcoRepository by inject()
+    private val settingsStore: AppSettingsStore by inject()
+    private val profileStore: LocalProfileStore by inject()
+    private val cache: EcoLocalCache by inject()
 
     companion object {
         // DataStore observers belong to the process,
@@ -52,8 +57,8 @@ class MainActivity : ComponentActivity() {
 
         lifecycleScope.launch {
             try {
-                LocalEcoRepository.shared.restore()
-                LocalProfileStore.awaitReady()
+                repository.restore()
+                profileStore.awaitReady()
 
                 dataReady = true
 
@@ -87,22 +92,22 @@ class MainActivity : ComponentActivity() {
         // Modern Android edge-to-edge support.
         enableEdgeToEdge()
 
-        AppSettingsStore.initialize(
+        settingsStore.initialize(
             context = applicationContext,
             scope = applicationScope
         )
 
-        LocalProfileStore.initialize(
+        profileStore.initialize(
             context = applicationContext,
             scope = applicationScope
         )
 
-        EcoLocalCache.initialize(applicationContext)
+        cache.initialize(applicationContext)
 
         restoreDemoData()
 
         setContent {
-            val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+            val settings by settingsStore.settings.collectAsStateWithLifecycle()
 
             LaunchedEffect(settings.appLanguageTag) {
                 AppCompatDelegate.setApplicationLocales(

@@ -30,7 +30,7 @@ data class RecyclingHistoryUiState(
 }
 
 class RecyclingHistoryViewModel(
-    private val repository: LocalEcoRepository = LocalEcoRepository.shared
+    private val repository: LocalEcoRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(RecyclingHistoryUiState())
     val uiState: StateFlow<RecyclingHistoryUiState> = _uiState.asStateFlow()

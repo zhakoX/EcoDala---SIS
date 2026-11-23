@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.LeaderboardEntry
 import com.ecodala.core.localization.LocalEcoStrings
@@ -66,7 +66,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 fun LeaderboardRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: LeaderboardViewModel = viewModel()
+    viewModel: LeaderboardViewModel = koinViewModel()
 ) {
     val entries by viewModel.entries.collectAsStateWithLifecycle()
     val faculties by viewModel.faculties.collectAsStateWithLifecycle()

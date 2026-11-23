@@ -41,7 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.domain.model.WasteSubmission
 import com.ecodala.domain.model.WasteType
@@ -57,7 +57,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 fun RecyclingHistoryRoute(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: RecyclingHistoryViewModel = viewModel()
+    viewModel: RecyclingHistoryViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
