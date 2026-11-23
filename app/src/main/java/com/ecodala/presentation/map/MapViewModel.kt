@@ -56,9 +56,24 @@ class MapViewModel @JvmOverloads constructor(
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedPoint = null) }
-            val result = repository.recyclingPoints(_uiState.value.demoErrorEnabled)
-            _uiState.update { it.copy(isLoading = false,
-                allPoints = result.getOrDefault(emptyList()), errorMessage = result.exceptionOrNull()?.message) }
+            val demoErrorEnabled = _uiState.value.demoErrorEnabled
+            val result = repository.recyclingPoints(demoErrorEnabled)
+            val error = result.exceptionOrNull()
+            val points = if (error != null && !demoErrorEnabled) {
+                Log.w("EcoDala.Map", "Overpass request failed", error)
+                repository.offlineRecyclingPoints()
+            } else {
+                result.getOrDefault(emptyList()).also {
+                    if (error == null) Log.i("EcoDala.Map", "Loaded ${it.size} points from Overpass")
+                }
+            }
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    allPoints = points,
+                    errorMessage = error?.let { failure -> failure.message ?: "Loading failed" },
+                )
+            }
         }
     }
 

@@ -130,20 +130,36 @@ fun MapScreen(
                 Text("Almaty · © OpenStreetMap contributors",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
+                if (uiState.errorMessage != null && uiState.allPoints.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            strings.sis4Text(
+                                "Update unavailable · Showing saved points",
+                                "Не удалось обновить · Показаны сохранённые точки",
+                                "Жаңарту мүмкін болмады · Сақталған пункттер көрсетілді",
+                            ),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        TextButton(onClick = onRetry) {
+                            Text(strings.sis4Text("Retry", "Повторить", "Қайталау"))
+                        }
+                    }
+                }
             }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 when {
                     uiState.isLoading -> EcoInlineLoading(
                         label = strings.sis4Text("Loading recycling points…", "Загрузка пунктов…", "Пункттер жүктелуде…"),
                         modifier = Modifier.align(Alignment.Center).padding(24.dp))
-                    uiState.errorMessage != null -> Column(Modifier.align(Alignment.Center).padding(24.dp)) {
+                    uiState.errorMessage != null && uiState.allPoints.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(24.dp)) {
                         EcoErrorState(
                             message = if (uiState.demoErrorEnabled) {
                                 strings.sis4Text("Demo loading error", "Демо-ошибка загрузки", "Демо жүктеу қатесі")
                             } else {
-                                strings.sis4Text("Could not load recycling points. Check your connection.",
-                                    "Не удалось загрузить пункты. Проверьте интернет.",
-                                    "Пункттер жүктелмеді. Интернет байланысын тексеріңіз.")
+                                strings.sis4Text("Could not load recycling points. Try again.",
+                                    "Не удалось загрузить пункты. Попробуйте ещё раз.",
+                                    "Пункттер жүктелмеді. Қайта көріңіз.")
                             },
                             onRetryClick = onRetry,
                             title = strings.sis4Text("Loading error", "Ошибка загрузки", "Жүктеу қатесі"),

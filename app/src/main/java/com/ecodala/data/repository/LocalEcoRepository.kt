@@ -37,9 +37,12 @@ class LocalEcoRepository(
 ) : PointsEconomyRepository {
     companion object {
         val shared by lazy {
-            val client = OkHttpClient.Builder().callTimeout(35, TimeUnit.SECONDS).build()
+            val client = OkHttpClient.Builder()
+                .connectTimeout(8, TimeUnit.SECONDS)
+                .callTimeout(35, TimeUnit.SECONDS)
+                .build()
             val api = Retrofit.Builder()
-                .baseUrl("https://overpass-api.de/")
+                .baseUrl("https://ovp.dresel.systems/")
                 .client(client)
                 .addConverterFactory(GsonConverterFactory.create())
                 .build()
@@ -66,6 +69,8 @@ class LocalEcoRepository(
         delay(loadingDelayMillis)
         return Result.success(points.toList())
     }
+
+    suspend fun offlineRecyclingPoints(): List<RecyclingPoint> = remotePoints?.offlinePoints().orEmpty()
 
     suspend fun recyclingPoint(id: String): Result<RecyclingPoint> {
         return pointRequest {

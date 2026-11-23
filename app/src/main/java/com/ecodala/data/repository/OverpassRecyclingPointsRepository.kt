@@ -2,6 +2,7 @@ package com.ecodala.data.repository
 
 import com.ecodala.data.remote.OverpassApi
 import com.ecodala.data.remote.OverpassElement
+import com.ecodala.data.remote.almatyOfflineSnapshot
 import com.ecodala.domain.model.RecyclingPoint
 import com.ecodala.domain.model.WasteType
 import com.ecodala.domain.repository.RecyclingPointsRepository
@@ -14,6 +15,7 @@ class OverpassRecyclingPointsRepository(
 ) : RecyclingPointsRepository {
     private val mutex = Mutex()
     private var cachedPoints: List<RecyclingPoint>? = null
+    private val offlineSnapshot = almatyOfflineSnapshot.mapNotNull { it.toRecyclingPoint() }
 
     override suspend fun loadPoints(): List<RecyclingPoint> = mutex.withLock {
         val response = api.query(ALMATY_QUERY)
@@ -22,18 +24,20 @@ class OverpassRecyclingPointsRepository(
         elements.mapNotNull { it.toRecyclingPoint() }.also { cachedPoints = it }
     }
 
-    override suspend fun findPoint(id: String): RecyclingPoint? {
-        val cached = mutex.withLock { cachedPoints?.firstOrNull { it.id == id } }
-        return cached ?: loadPoints().firstOrNull { it.id == id }
-    }
+    override suspend fun offlinePoints(): List<RecyclingPoint> =
+        mutex.withLock { cachedPoints ?: offlineSnapshot }
+
+    override suspend fun findPoint(id: String): RecyclingPoint? =
+        offlinePoints().firstOrNull { it.id == id }
+            ?: loadPoints().firstOrNull { it.id == id }
 }
 
 private val ALMATY_QUERY = """
-    [out:json][timeout:25];
+    [out:json][timeout:20];
     area["boundary"="administrative"]["ISO3166-2"="KZ-75"]->.city;
     nwr["amenity"="recycling"](area.city);
     out center;
-""".trimIndent()
+""".trimIndent().lineSequence().joinToString("")
 
 private fun OverpassElement.toRecyclingPoint(): RecyclingPoint? {
     val latitude = lat ?: center?.lat ?: return null

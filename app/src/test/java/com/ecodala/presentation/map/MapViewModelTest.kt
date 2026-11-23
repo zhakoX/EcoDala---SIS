@@ -2,7 +2,12 @@ package com.ecodala.presentation.map
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelStore
+import com.ecodala.data.remote.OverpassApi
+import com.ecodala.data.remote.OverpassElement
+import com.ecodala.data.remote.OverpassResponse
 import com.ecodala.data.repository.LocalEcoRepository
+import com.ecodala.data.repository.OverpassRecyclingPointsRepository
+import java.net.SocketTimeoutException
 import com.ecodala.domain.model.WasteType
 import com.ecodala.core.testing.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -15,6 +20,29 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class MapViewModelTest {
     @get:Rule val dispatcher = MainDispatcherRule()
+
+    @Test fun timedOutUpdateShowsSavedAlmatyPointsAndRetryUsesFreshData() = runTest {
+        var fail = true
+        val remote = OverpassRecyclingPointsRepository(object : OverpassApi {
+            override suspend fun query(query: String): OverpassResponse {
+                if (fail) throw SocketTimeoutException("timeout")
+                val point = OverpassElement("node", 123L, 43.25, 76.95, null, mapOf("name" to "Fresh point"))
+                return OverpassResponse(listOf(point), null)
+            }
+        })
+        val model = MapViewModel(SavedStateHandle(), LocalEcoRepository(0, remote))
+        advanceUntilIdle()
+        assertNotNull(model.uiState.value.errorMessage)
+        assertTrue(model.uiState.value.allPoints.any { it.name == "Ecosen" })
+        assertEquals("Ecosen", remote.findPoint("osm-way-1282507236")?.name)
+
+        fail = false
+        model.onRetry()
+        advanceUntilIdle()
+        assertNull(model.uiState.value.errorMessage)
+        assertEquals("Fresh point", model.uiState.value.allPoints.single().name)
+        clear(model)
+    }
 
     private fun clear(model: MapViewModel) {
         ViewModelStore().apply { put("map", model); clear() }
