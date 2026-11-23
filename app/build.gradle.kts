@@ -130,6 +130,11 @@ kotlin {
 }
 
 dependencies {
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.koin.androidx.compose)
+    testImplementation(platform(libs.koin.bom))
+    testImplementation(libs.koin.test)
 
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
