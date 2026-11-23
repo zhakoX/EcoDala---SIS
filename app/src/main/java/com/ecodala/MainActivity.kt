@@ -12,12 +12,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.ecodala.data.local.EcoLocalCache
 import com.ecodala.data.local.LocalProfileStore
@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
         restoreDemoData()
 
         setContent {
-            val settings by AppSettingsStore.settings.collectAsState()
+            val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
 
             LaunchedEffect(settings.appLanguageTag) {
                 AppCompatDelegate.setApplicationLocales(

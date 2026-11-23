@@ -23,8 +23,8 @@ data class SupportUiState(
     ),
     val faqs: List<SupportFaq> = listOf(
         SupportFaq("How are EcoPoints counted?", "Points are added after a confirmed waste submission or completed challenge."),
-        SupportFaq("Can I suggest a new recycling point?", "Yes. Send the address, photo and accepted waste types through support."),
-        SupportFaq("Which cities are supported?", "The demo flow is prepared for Kazakhstan, starting with Almaty and Astana.")
+        SupportFaq("Can I suggest a new recycling point?", "You can enter a suggestion here to try the form. It stays in this demo."),
+        SupportFaq("Which cities are supported?", "The map shows recycling points in Almaty.")
     ),
     val submitted: Boolean = false
 )

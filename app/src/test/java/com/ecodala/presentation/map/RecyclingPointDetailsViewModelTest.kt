@@ -21,6 +21,14 @@ class RecyclingPointDetailsViewModelTest {
         assertFalse(model.uiState.value.isLoading)
     }
 
+    @Test fun missingIdShowsErrorWithoutCrashing() = runTest {
+        val model = RecyclingPointDetailsViewModel(SavedStateHandle(), LocalEcoRepository(0))
+        advanceUntilIdle()
+        assertFalse(model.uiState.value.isLoading)
+        assertNull(model.uiState.value.point)
+        assertNotNull(model.uiState.value.errorMessage)
+    }
+
     @Test fun invalidIdShowsError_insteadOfAnotherPoint() = runTest {
         val model = RecyclingPointDetailsViewModel(SavedStateHandle(mapOf("pointId" to "missing")), LocalEcoRepository(10))
         advanceUntilIdle()

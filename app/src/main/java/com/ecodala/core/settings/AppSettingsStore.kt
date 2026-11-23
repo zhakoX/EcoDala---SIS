@@ -1,6 +1,8 @@
 package com.ecodala.core.settings
 
 import android.content.Context
+import android.util.Log
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -8,6 +10,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -24,7 +27,7 @@ private val Context.appSettingsDataStore by preferencesDataStore(name = "app_set
 
 object AppSettingsStore {
     private val _settings = MutableStateFlow(AppSettings())
-    val settings: StateFlow<AppSettings> = _settings
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     private var appContext: Context? = null
     private var appScope: CoroutineScope? = null
@@ -48,13 +51,7 @@ object AppSettingsStore {
                         throw exception
                     }
                 }
-                .map { preferences ->
-                    AppSettings(
-                        darkModeEnabled = preferences[darkModeKey] ?: false,
-                        preferredUnit = preferences[preferredUnitKey] ?: "kg",
-                        appLanguageTag = preferences[appLanguageTagKey] ?: "en"
-                    )
-                }
+                .map(::readSettings)
                 .collect { savedSettings ->
                     _settings.value = savedSettings
                 }
@@ -62,18 +59,30 @@ object AppSettingsStore {
     }
 
     fun update(transform: (AppSettings) -> AppSettings) {
-        _settings.update(transform)
-
-        val context = appContext ?: return
-        val scope = appScope ?: return
-        val newSettings = _settings.value
+        val context = appContext
+        val scope = appScope
+        if (context == null || scope == null) {
+            _settings.update(transform)
+            return
+        }
 
         scope.launch {
-            context.appSettingsDataStore.edit { preferences ->
-                preferences[darkModeKey] = newSettings.darkModeEnabled
-                preferences[preferredUnitKey] = newSettings.preferredUnit
-                preferences[appLanguageTagKey] = newSettings.appLanguageTag
+            try {
+                context.appSettingsDataStore.edit { preferences ->
+                    val settings = transform(readSettings(preferences))
+                    preferences[darkModeKey] = settings.darkModeEnabled
+                    preferences[preferredUnitKey] = settings.preferredUnit
+                    preferences[appLanguageTagKey] = settings.appLanguageTag
+                }
+            } catch (error: IOException) {
+                Log.w("EcoDala.Settings", "Could not save preferences", error)
             }
         }
     }
+
+    private fun readSettings(preferences: Preferences): AppSettings = AppSettings(
+        darkModeEnabled = preferences[darkModeKey] ?: false,
+        preferredUnit = preferences[preferredUnitKey] ?: "kg",
+        appLanguageTag = preferences[appLanguageTagKey] ?: "en",
+    )
 }

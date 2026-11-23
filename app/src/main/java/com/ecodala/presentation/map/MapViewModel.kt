@@ -20,7 +20,8 @@ data class MapUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val demoErrorEnabled: Boolean = false,
-    val showList: Boolean = false
+    val showList: Boolean = false,
+    val favouriteSaveFailed: Boolean = false
 ) {
     // Derived application state belongs with UiState, never in the Screen.
     val filteredPoints: List<RecyclingPoint>
@@ -89,8 +90,13 @@ class MapViewModel @JvmOverloads constructor(
 
     fun onFavouriteClick(id: String) {
         viewModelScope.launch {
-            try { repository.setFavourite(id) }
-            catch (error: java.io.IOException) { _uiState.update { it.copy(errorMessage = error.message) } }
+            try {
+                repository.setFavourite(id)
+                _uiState.update { it.copy(favouriteSaveFailed = false) }
+            } catch (error: java.io.IOException) {
+                Log.w("EcoDala.Map", "Could not save favourite", error)
+                _uiState.update { it.copy(favouriteSaveFailed = true) }
+            }
         }
     }
 
@@ -113,6 +119,5 @@ class MapViewModel @JvmOverloads constructor(
 
     override fun onCleared() {
         Log.d("SIS4.MapViewModel", "onCleared instance=${hashCode()}")
-        super.onCleared()
     }
 }

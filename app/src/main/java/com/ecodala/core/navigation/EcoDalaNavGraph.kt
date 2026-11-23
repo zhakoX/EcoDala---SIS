@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -16,6 +15,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.ecodala.core.ui.components.EcoDalaBottomBar
 import com.ecodala.presentation.achievements.AchievementsRoute
+import com.ecodala.presentation.auth.SignUpScreen
 import com.ecodala.presentation.challenges.ChallengesRoute
 import com.ecodala.presentation.home.HomeRoute
 import com.ecodala.presentation.leaderboard.LeaderboardRoute
@@ -41,15 +41,7 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
             if (showBottomBar) {
                 EcoDalaBottomBar(
                     currentRoute = currentDestination?.route,
-                    onDestinationClick = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onDestinationClick = navController::openTab
                 )
             }
         }
@@ -68,8 +60,8 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
             }
             composable(EcoDalaRoute.Home.route) {
                 HomeRoute(
-                    onMapClick = { navController.navigate(EcoDalaRoute.Map.route) },
-                    onSubmitClick = { navController.navigate(EcoDalaRoute.SubmitWaste.route) },
+                    onMapClick = { navController.openTab(EcoDalaRoute.Map.route) },
+                    onSubmitClick = { navController.openTab(EcoDalaRoute.SubmitWaste.route) },
                     onChallengesClick = { navController.navigate(EcoDalaRoute.Challenges.route) },
                     onLeaderboardClick = { navController.navigate(EcoDalaRoute.Leaderboard.route) },
                     onTreeClick = { navController.navigate(EcoDalaRoute.VirtualTree.route) },
@@ -116,8 +108,14 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
                     onAchievementsClick = { navController.navigate(EcoDalaRoute.Achievements.route) },
                     onRecyclingHistoryClick = { navController.navigate(EcoDalaRoute.RecyclingHistory.route) },
                     onSettingsClick = { navController.navigate(EcoDalaRoute.Settings.route) },
-                    onSupportClick = { navController.navigate(EcoDalaRoute.Support.route) }
+                    onSupportClick = { navController.navigate(EcoDalaRoute.Support.route) },
+                    onSignUpClick = {
+                        navController.navigate(EcoDalaRoute.SignUp.route) { launchSingleTop = true }
+                    },
                 )
+            }
+            composable(EcoDalaRoute.SignUp.route) {
+                SignUpScreen(onBackClick = { navController.popBackStack() })
             }
             composable(EcoDalaRoute.Achievements.route) {
                 AchievementsRoute(
@@ -140,6 +138,16 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
                 )
             }
         }
+    }
+}
+
+private fun NavHostController.openTab(route: String) {
+    if (currentDestination?.route == route) return
+    navigate(route) {
+        // Splash is removed after startup, so Home is the root of the tabs.
+        popUpTo(EcoDalaRoute.Home.route) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
 

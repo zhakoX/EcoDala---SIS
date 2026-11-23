@@ -13,7 +13,9 @@ import com.ecodala.data.local.LocalProfileStore
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 data class ProfileUiState(
     val isLoading: Boolean = false,
@@ -27,7 +29,8 @@ data class ProfileUiState(
     val isEditingProfile: Boolean = false,
     val editFullName: String = "",
     val editEmail: String = "",
-    val profileSaved: Boolean = false
+    val profileSaved: Boolean = false,
+    val profileSaveError: Boolean = false
 ) {
     val sustainabilityScore: Int
         get() = (totalPoints.toLong() * 100 / (EcoRatingCalculator.MaxLevel * EcoRatingCalculator.PointsPerLevel))
@@ -49,6 +52,7 @@ class ProfileViewModel(
 
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
+    private var savingProfile = false
 
     init {
         viewModelScope.launch {
@@ -59,7 +63,7 @@ class ProfileViewModel(
 
     fun retry() {
         _user.value = localProfileUser()
-        loadEconomy()
+        viewModelScope.launch { loadEconomy() }
     }
 
     fun startProfileEdit() {
@@ -68,14 +72,16 @@ class ProfileViewModel(
             isEditingProfile = true,
             editFullName = user.fullName,
             editEmail = user.email,
-            profileSaved = false
+            profileSaved = false,
+            profileSaveError = false
         )
     }
 
     fun cancelProfileEdit() {
         _uiState.value = _uiState.value.copy(
             isEditingProfile = false,
-            profileSaved = false
+            profileSaved = false,
+            profileSaveError = false
         )
     }
 
@@ -88,35 +94,42 @@ class ProfileViewModel(
     }
 
     fun saveProfile() {
+        if (savingProfile) return
         val name = _uiState.value.editFullName.trim().ifBlank { _user.value.fullName }
         val email = _uiState.value.editEmail.trim().ifBlank { _user.value.email }
+        savingProfile = true
+        _uiState.update { it.copy(profileSaveError = false) }
+
         viewModelScope.launch {
-            LocalProfileStore.updateProfile(fullName = name, email = email)
-            _user.value = _user.value.copy(fullName = name, email = email)
-            _uiState.value = _uiState.value.copy(
-                isEditingProfile = false,
-                editFullName = name,
-                editEmail = email,
-                profileSaved = true
-            )
+            try {
+                LocalProfileStore.updateProfile(fullName = name, email = email)
+                _user.update { it.copy(fullName = name, email = email) }
+                _uiState.update {
+                    it.copy(isEditingProfile = false, editFullName = name, editEmail = email, profileSaved = true)
+                }
+            } catch (_: IOException) {
+                _uiState.update { it.copy(profileSaveError = true) }
+            } finally {
+                savingProfile = false
+            }
         }
     }
 
-    private fun loadEconomy() {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            val userResult = repository.currentUser()
-            userResult.onSuccess { user ->
-                _user.value = user
-            }
-            val userId = DummyEcoData.currentUser.id
-            val wallet = getPointsWalletUseCase(userId).getOrNull()
-            val impact = getMonthlyImpactUseCase(userId).getOrNull()
-            val streak = getStreakSummaryUseCase(userId).getOrNull()
-            val total = wallet?.totalPoints ?: DummyEcoData.currentUser.ecoPoints
-            val rating = EcoRatingCalculator.calculate(total)
+    private suspend fun loadEconomy() {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        val userResult = repository.currentUser()
+        userResult.onSuccess { _user.value = it }
 
-            _uiState.value = ProfileUiState(
+        val userId = DummyEcoData.currentUser.id
+        val wallet = getPointsWalletUseCase(userId).getOrNull()
+        val impact = getMonthlyImpactUseCase(userId).getOrNull()
+        val streak = getStreakSummaryUseCase(userId).getOrNull()
+        val total = wallet?.totalPoints ?: DummyEcoData.currentUser.ecoPoints
+        val rating = EcoRatingCalculator.calculate(total)
+
+        _uiState.update { state ->
+            state.copy(
+                isLoading = false,
                 errorMessage = userResult.exceptionOrNull()?.message,
                 thisMonthKg = impact?.recycledKg ?: 0.0,
                 totalPoints = total,
@@ -124,14 +137,9 @@ class ProfileViewModel(
                 trees = rating.level.coerceAtLeast(1),
                 streakDays = streak?.currentDays ?: 0,
                 nextStreakRewardPoints = streak?.nextRewardPoints ?: 0,
-                editFullName = _user.value.fullName,
-                editEmail = _user.value.email
-            )
-            _user.value = _user.value.copy(
-                ecoPoints = total,
-                level = rating.level
             )
         }
+        _user.update { it.copy(ecoPoints = total, level = rating.level) }
     }
 
     private fun localProfileUser(): EcoUser {

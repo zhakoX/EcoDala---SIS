@@ -3,6 +3,10 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+
+
+    id("com.google.gms.google-services")
+
 }
 
 // Local configuration
@@ -126,6 +130,11 @@ kotlin {
 }
 
 dependencies {
+
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-auth")
+
+
     implementation("com.squareup.retrofit2:retrofit:3.0.0")
     implementation("com.squareup.retrofit2:converter-gson:3.0.0")
 
@@ -189,7 +198,4 @@ dependencies {
         "androidx.compose.ui:ui-tooling"
     )
 
-    debugImplementation(
-        "androidx.compose.ui:ui-test-manifest"
-    )
 }

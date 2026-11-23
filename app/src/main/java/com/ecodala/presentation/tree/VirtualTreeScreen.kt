@@ -90,8 +90,8 @@ fun VirtualTreeRoute(
 fun VirtualTreeScreen(
     tree: VirtualTree,
     onBackClick: () -> Unit,
-    onPreviewLevelSelected: ((Int) -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPreviewLevelSelected: ((Int) -> Unit)? = null
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),

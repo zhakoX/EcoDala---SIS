@@ -58,8 +58,8 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(
-    onFinished: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFinished: () -> Unit = {}
 ) {
     var animationStarted by remember { mutableStateOf(false) }
     val compactHeight = isCompactHeight()

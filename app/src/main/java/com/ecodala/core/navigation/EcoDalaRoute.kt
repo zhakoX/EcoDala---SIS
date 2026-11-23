@@ -13,6 +13,7 @@ sealed class EcoDalaRoute(val route: String) {
     data object Challenges : EcoDalaRoute("challenges")
     data object Leaderboard : EcoDalaRoute("leaderboard")
     data object Profile : EcoDalaRoute("profile")
+    data object SignUp : EcoDalaRoute("sign-up")
     data object Achievements : EcoDalaRoute("achievements")
     data object RecyclingHistory : EcoDalaRoute("recycling-history")
     data object Settings : EcoDalaRoute("settings")

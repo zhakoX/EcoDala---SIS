@@ -102,7 +102,6 @@ fun SubmitWasteScreen(
 ) {
     val strings = LocalEcoStrings.current
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -172,7 +171,11 @@ fun SubmitWasteScreen(
                     )
                 ) {
                     Text(
-                        text = if (uiState.isSubmitting) strings.submittingWaste else if (uiState.submitMessage == SubmitWasteMessage.Approved) strings.continueAction else strings.submitWithPoints(uiState.rewardPoints),
+                        text = when {
+                            uiState.isSubmitting -> strings.submittingWaste
+                            uiState.submitMessage == SubmitWasteMessage.Approved -> strings.continueAction
+                            else -> strings.submitWithPoints(uiState.rewardPoints)
+                        },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -197,9 +200,6 @@ fun SubmitWasteScreen(
                     )
                 }
             }
-        }
-
-
         }
     }
 }

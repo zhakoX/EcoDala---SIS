@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toDrawable
@@ -130,6 +131,17 @@ fun MapScreen(
                 Text("Almaty · © OpenStreetMap contributors",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
+                if (uiState.favouriteSaveFailed) {
+                    Text(
+                        strings.sis4Text(
+                            "Could not save favourite. Try again.",
+                            "Не удалось сохранить избранное. Попробуйте ещё раз.",
+                            "Таңдаулыны сақтау мүмкін болмады. Қайта көріңіз.",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
                 if (uiState.errorMessage != null && uiState.allPoints.isNotEmpty()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -276,7 +288,12 @@ fun Context.openRecyclingNavigation(point: RecyclingPoint) {
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        // A maps application is optional on this device.
+        val link = "https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "No app available to open the route", Toast.LENGTH_SHORT).show()
+        }
     }
 }
 

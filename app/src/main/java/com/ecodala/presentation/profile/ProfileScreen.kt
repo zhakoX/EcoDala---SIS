@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Recycling
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Yard
@@ -76,6 +77,7 @@ fun ProfileRoute(
     onRecyclingHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onSupportClick: () -> Unit,
+    onSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = viewModel()
 ) {
@@ -90,6 +92,7 @@ fun ProfileRoute(
         onRecyclingHistoryClick = onRecyclingHistoryClick,
         onSettingsClick = onSettingsClick,
         onSupportClick = onSupportClick,
+        onSignUpClick = onSignUpClick,
         onEditProfileClick = viewModel::startProfileEdit,
         onCancelProfileEdit = viewModel::cancelProfileEdit,
         onSaveProfileClick = viewModel::saveProfile,
@@ -116,6 +119,7 @@ fun ProfileScreen(
     onFullNameChange: (String) -> Unit = {},
     onEmailChange: (String) -> Unit = {},
     onRetryClick: () -> Unit = {},
+    onSignUpClick: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -168,6 +172,12 @@ fun ProfileScreen(
                 }
 
                 if (uiState.isEditingProfile) {
+                    if (uiState.profileSaveError) {
+                        Text(
+                            "Could not save profile. Try again.",
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                     EditProfileCard(
                         fullName = uiState.editFullName,
                         email = uiState.editEmail,
@@ -198,7 +208,8 @@ fun ProfileScreen(
                     onAchievementsClick = onAchievementsClick,
                     onRecyclingHistoryClick = onRecyclingHistoryClick,
                     onSettingsClick = onSettingsClick,
-                    onSupportClick = onSupportClick
+                    onSupportClick = onSupportClick,
+                    onSignUpClick = onSignUpClick,
                 )
 
             }
@@ -640,10 +651,12 @@ private fun ProfileMenu(
     onAchievementsClick: () -> Unit,
     onRecyclingHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
-    onSupportClick: () -> Unit
+    onSupportClick: () -> Unit,
+    onSignUpClick: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val strings = LocalEcoStrings.current
+        ProfileMenuItem(Icons.Filled.PersonAdd, "Sign Up", onSignUpClick)
         ProfileMenuItem(Icons.Filled.EmojiEvents, strings.myAchievements, onAchievementsClick)
         ProfileMenuItem(Icons.Filled.History, strings.recyclingHistory, onRecyclingHistoryClick)
         ProfileMenuItem(Icons.Filled.Settings, strings.settings, onSettingsClick)

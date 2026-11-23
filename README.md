@@ -4,21 +4,21 @@
 
 EcoDala is an Android application encouraging recycling through EcoPoints, challenges, achievements, a virtual tree and a demonstration leaderboard. The SIS4 version uses Kotlin, Jetpack Compose and **MVVM with StateFlow**, with a local data repository instead of a production backend.
 
-> **Scope:** This is a university learning/demo application. Recycling locations and leaderboard entries are demo data, not verified public facilities or real multi-user rankings. Authentication and remote sync are not production services.
+> **Scope:** This is a university learning application. The Almaty map uses OpenStreetMap data, so details depend on what contributors have entered. The leaderboard, profile and support use local demonstration data.
 
 ## Current application
 
 The current `com.ecodala` implementation has navigation to Home, recycling Map/List, recycling point Details, Waste Submission, Virtual Tree, Challenges, Leaderboard, Achievements, Profile, Recycling History, Settings and Support, plus the splash flow. The application also includes local demo account/profile capabilities and Light/Dark themes.
 
 Main features:
-- Browse demo recycling points on the map or as a list, search by name/address/waste type, filter by category and mark favourites.
+- Browse Almaty recycling points from Overpass on the map or as a list. Search, filter by waste type, and mark favourites. If the request fails, the last loaded points or the bundled OpenStreetMap snapshot are shown with a Retry button.
 - Open recycling point details by `pointId`.
-- Record waste submissions and calculate EcoPoints using a shared local repository.
+- Record waste submissions and calculate EcoPoints using a shared local repository. The camera section displays a local preview in the form.
 - View current user's EcoPoints, history, challenges, achievements and virtual tree progress.
 - Explore the demonstration Leaderboard, including an entry based on the current user's local points.
 - Change appearance and use existing localization resources.
 
-**Technology:** Kotlin, Jetpack Compose, Material 3, Navigation Compose, lifecycle-aware StateFlow collection, Coroutines, SavedStateHandle, local demo repository/storage and OSMDroid for the map. See Gradle files for exact dependency versions.
+**Technology:** Kotlin, Jetpack Compose, Material 3, Navigation Compose, lifecycle-aware StateFlow collection, Coroutines, SavedStateHandle, DataStore for local storage, Retrofit for Overpass, and OSMDroid for the map. See Gradle files for exact dependency versions.
 
 ## SIS3 — UI and design archive
 
@@ -182,6 +182,7 @@ app/src/main/java/com/ecodala/
 ├── MainActivity.kt
 ├── data/
 │   ├── local/          # Device persistence
+│   ├── remote/         # Overpass API and offline map data
 │   ├── dummy/          # Demo fixtures
 │   └── repository/     # Repository implementations
 ├── domain/
@@ -192,6 +193,7 @@ app/src/main/java/com/ecodala/
 │   ├── home/
 │   ├── map/
 │   ├── submit/
+│   ├── waste_photo/
 │   ├── leaderboard/
 │   ├── profile/
 │   ├── achievements/
@@ -211,7 +213,8 @@ flowchart TD
     S -->|event callback| R[MapRoute]
     R --> VM[MapViewModel]
     VM -->|suspend operations| REPO[LocalEcoRepository]
-    REPO --> DATA[DummyEcoData / local shared data]
+    REPO --> DATA[Local progress and favourites]
+    REPO --> OSM[Overpass repository / backup points]
     REPO -->|Result / data Flow| VM
     VM -->|read-only StateFlow of MapUiState| R
     R -->|collectAsStateWithLifecycle| S

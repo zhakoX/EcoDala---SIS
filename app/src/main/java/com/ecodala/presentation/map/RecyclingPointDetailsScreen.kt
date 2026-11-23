@@ -1,8 +1,10 @@
 package com.ecodala.presentation.map
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -509,8 +511,11 @@ private fun DrawScope.drawFacilityImage() {
 }
 
 private fun Context.openDialer(phone: String) {
-    val intent = Intent(Intent.ACTION_DIAL, "tel:$phone".toUri())
-    startActivity(intent)
+    try {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", phone, null)))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, "No phone app available", Toast.LENGTH_SHORT).show()
+    }
 }
 
 private fun Context.sharePoint(point: RecyclingPoint) {
@@ -519,7 +524,11 @@ private fun Context.sharePoint(point: RecyclingPoint) {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    startActivity(Intent.createChooser(intent, "Share recycling point"))
+    try {
+        startActivity(Intent.createChooser(intent, "Share recycling point"))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, "No sharing app available", Toast.LENGTH_SHORT).show()
+    }
 }
 
 @Preview(showBackground = true, widthDp = 393, heightDp = 852)

@@ -65,57 +65,55 @@ class HomeViewModel(
         }
     }
 
-    fun loadPointsEconomy() {
-        viewModelScope.launch {
-            repository.currentUser()
-                .onSuccess { user ->
-                    val rating = EcoRatingCalculator.calculate(user.ecoPoints)
-                    _uiState.update { state ->
-                        state.copy(
-                            userName = user.fullName,
-                            ecoPoints = user.ecoPoints,
-                            level = rating.level,
-                            ratingTitle = rating.title,
-                            pointsToNextLevel = rating.pointsToNextLevel,
-                            treeProgressPercent = rating.progressPercent,
-                            globalRank = user.globalRank
+    private suspend fun loadPointsEconomy() {
+        repository.currentUser()
+            .onSuccess { user ->
+                val rating = EcoRatingCalculator.calculate(user.ecoPoints)
+                _uiState.update { state ->
+                    state.copy(
+                        userName = user.fullName,
+                        ecoPoints = user.ecoPoints,
+                        level = rating.level,
+                        ratingTitle = rating.title,
+                        pointsToNextLevel = rating.pointsToNextLevel,
+                        treeProgressPercent = rating.progressPercent,
+                        globalRank = user.globalRank
+                    )
+                }
+            }
+        val userId = DummyEcoData.currentUser.id
+        val wallet = getPointsWalletUseCase(userId).getOrNull()
+        val impact = getMonthlyImpactUseCase(userId).getOrNull()
+        val streak = getStreakSummaryUseCase(userId).getOrNull()
+        val achievements = getAchievementProgressUseCase(userId).getOrNull()
+
+        _uiState.update { state ->
+            val fallbackRating = EcoRatingCalculator.calculate(state.ecoPoints)
+            state.copy(
+                ecoPoints = wallet?.totalPoints ?: state.ecoPoints,
+                level = wallet?.level ?: fallbackRating.level,
+                ratingTitle = wallet?.ratingTitle ?: fallbackRating.title,
+                pointsToNextLevel = wallet?.pointsToNextLevel ?: fallbackRating.pointsToNextLevel,
+                treeProgressPercent = wallet?.progressToNextLevelPercent ?: fallbackRating.progressPercent,
+                thisMonthPoints = wallet?.thisMonthPoints ?: state.thisMonthPoints,
+                challengePoints = wallet?.challengePoints ?: state.challengePoints,
+                achievementBonusPoints = wallet?.achievementBonusPoints ?: state.achievementBonusPoints,
+                thisMonthKg = impact?.recycledKg ?: state.thisMonthKg,
+                thisMonthSubmissions = impact?.submissions ?: state.thisMonthSubmissions,
+                streakDays = streak?.currentDays ?: state.streakDays,
+                nextStreakRewardPoints = streak?.nextRewardPoints ?: state.nextStreakRewardPoints,
+                achievements = achievements
+                    ?.filter { it.isUnlocked }
+                    ?.take(3)
+                    ?.map {
+                        HomeAchievementUi(
+                            title = it.title,
+                            subtitle = "+${it.bonusPoints} pts - ${it.unlockedAt.orEmpty()}",
+                            iconName = it.iconName
                         )
                     }
-                }
-            val userId = DummyEcoData.currentUser.id
-            val wallet = getPointsWalletUseCase(userId).getOrNull()
-            val impact = getMonthlyImpactUseCase(userId).getOrNull()
-            val streak = getStreakSummaryUseCase(userId).getOrNull()
-            val achievements = getAchievementProgressUseCase(userId).getOrNull()
-
-            _uiState.update { state ->
-                val fallbackRating = EcoRatingCalculator.calculate(state.ecoPoints)
-                state.copy(
-                    ecoPoints = wallet?.totalPoints ?: state.ecoPoints,
-                    level = wallet?.level ?: fallbackRating.level,
-                    ratingTitle = wallet?.ratingTitle ?: fallbackRating.title,
-                    pointsToNextLevel = wallet?.pointsToNextLevel ?: fallbackRating.pointsToNextLevel,
-                    treeProgressPercent = wallet?.progressToNextLevelPercent ?: fallbackRating.progressPercent,
-                    thisMonthPoints = wallet?.thisMonthPoints ?: state.thisMonthPoints,
-                    challengePoints = wallet?.challengePoints ?: state.challengePoints,
-                    achievementBonusPoints = wallet?.achievementBonusPoints ?: state.achievementBonusPoints,
-                    thisMonthKg = impact?.recycledKg ?: state.thisMonthKg,
-                    thisMonthSubmissions = impact?.submissions ?: state.thisMonthSubmissions,
-                    streakDays = streak?.currentDays ?: state.streakDays,
-                    nextStreakRewardPoints = streak?.nextRewardPoints ?: state.nextStreakRewardPoints,
-                    achievements = achievements
-                        ?.filter { it.isUnlocked }
-                        ?.take(3)
-                        ?.map {
-                            HomeAchievementUi(
-                                title = it.title,
-                                subtitle = "+${it.bonusPoints} pts - ${it.unlockedAt.orEmpty()}",
-                                iconName = it.iconName
-                            )
-                        }
-                        ?: state.achievements
-                )
-            }
+                    ?: state.achievements
+            )
         }
     }
 }

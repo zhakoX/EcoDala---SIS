@@ -22,14 +22,19 @@ class RecyclingPointDetailsViewModel @JvmOverloads constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: LocalEcoRepository = LocalEcoRepository.shared
 ) : ViewModel() {
-    private val pointId: String = checkNotNull(savedStateHandle["pointId"])
+    private val pointId: String? = savedStateHandle["pointId"]
 
     private val _uiState = MutableStateFlow(RecyclingPointDetailsUiState())
     val uiState: StateFlow<RecyclingPointDetailsUiState> = _uiState.asStateFlow()
 
     init {
         viewModelScope.launch {
-            repository.recyclingPoint(pointId)
+            val id = pointId
+            if (id.isNullOrBlank()) {
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Recycling point not found") }
+                return@launch
+            }
+            repository.recyclingPoint(id)
                 .onSuccess { point -> _uiState.update { it.copy(point = point, isLoading = false) } }
                 .onFailure { error -> _uiState.update { it.copy(isLoading = false, errorMessage = error.message) } }
         }

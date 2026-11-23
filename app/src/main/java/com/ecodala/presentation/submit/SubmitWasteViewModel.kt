@@ -68,31 +68,15 @@ class SubmitWasteViewModel(
         _uiState.update { it.copy(comment = value) }
     }
 
-    fun increaseQuantity() {
-        _uiState.update {
-            val quantity = (it.quantity + 1).coerceAtMost(10000)
-            it.copy(
-                quantity = quantity,
-                rewardPoints = calculateRewardPoints(it.wasteType, quantity, it.unit)
-            )
-        }
-    }
+    fun increaseQuantity() = onQuantityChange(_uiState.value.quantity + 1)
 
-    fun decreaseQuantity() {
-        _uiState.update {
-            val quantity = (it.quantity - 1).coerceAtLeast(1)
-            it.copy(
-                quantity = quantity,
-                rewardPoints = calculateRewardPoints(it.wasteType, quantity, it.unit)
-            )
-        }
-    }
+    fun decreaseQuantity() = onQuantityChange(_uiState.value.quantity - 1)
 
-    fun submitWaste(onSuccess: () -> Unit = {}) {
+    fun submitWaste() {
         val state = _uiState.value
         if (state.isSubmitting) return
+        _uiState.update { it.copy(isSubmitting = true, submitMessage = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, submitMessage = null) }
             repository.submitWaste(
                 type = state.wasteType,
                 quantity = state.quantity.toDouble(),
@@ -109,7 +93,6 @@ class SubmitWasteViewModel(
                             submitMessagePoints = submission.earnedPoints
                         )
                     }
-                    onSuccess()
                 }
                 .onFailure {
                     _uiState.update {

@@ -131,7 +131,7 @@ class LocalEcoRepository(
                 submissions = listOf(submission) + _data.value.submissions,
                 events = _data.value.events + event
             )
-            return try {
+            try {
                 EcoLocalCache.save(next)
                 _data.value = next
                 Result.success(submission)
@@ -141,7 +141,7 @@ class LocalEcoRepository(
         }
     }
 
-    suspend fun submissions() = Result.success(data.value.submissions)
+    fun submissions() = Result.success(data.value.submissions)
 
     suspend fun challenges(): Result<List<Challenge>> {
         val added = (data.value.submissions.size - DummyEcoData.wasteSubmissions.size).coerceAtLeast(0)

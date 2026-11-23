@@ -43,8 +43,13 @@ class SharedProgressViewModelsTest {
         submit.onWasteTypeChange(WasteType.Plastic)
         submit.onUnitChange("kg")
         submit.onQuantityChange(5)
+        profile.startProfileEdit()
+        profile.onEditFullNameChange("Unsaved name")
+        submit.submitWaste()
         submit.submitWaste()
         advanceUntilIdle()
+        assertTrue(profile.uiState.value.isEditingProfile)
+        assertEquals("Unsaved name", profile.uiState.value.editFullName)
         val total = repository.data.value.ecoPoints
         assertEquals(total, home.uiState.value.ecoPoints)
         assertEquals(10, home.uiState.value.nextTreeLevel)
