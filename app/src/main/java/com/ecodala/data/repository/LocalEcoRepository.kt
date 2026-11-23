@@ -6,6 +6,13 @@ import com.ecodala.domain.model.*
 import com.ecodala.domain.repository.PointsEconomyRepository
 import com.ecodala.domain.usecase.GetAchievementProgressUseCase
 import com.ecodala.data.local.LocalProfileStore
+import com.ecodala.data.remote.OverpassApi
+import com.ecodala.domain.repository.RecyclingPointsRepository
+import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,9 +31,21 @@ data class LocalEcoData(
     val ecoPoints: Int get() = events.sumOf { it.points }
 }
 
-class LocalEcoRepository(private val loadingDelayMillis: Long = 600L) : PointsEconomyRepository {
+class LocalEcoRepository(
+    private val loadingDelayMillis: Long = 600L,
+    private val remotePoints: RecyclingPointsRepository? = null,
+) : PointsEconomyRepository {
     companion object {
-        val shared = LocalEcoRepository()
+        val shared by lazy {
+            val client = OkHttpClient.Builder().callTimeout(35, TimeUnit.SECONDS).build()
+            val api = Retrofit.Builder()
+                .baseUrl("https://overpass-api.de/")
+                .client(client)
+                .addConverterFactory(GsonConverterFactory.create())
+                .build()
+                .create(OverpassApi::class.java)
+            LocalEcoRepository(remotePoints = OverpassRecyclingPointsRepository(api))
+        }
     }
 
     private val points = DummyEcoData.recyclingPoints.toList()
@@ -39,24 +58,42 @@ class LocalEcoRepository(private val loadingDelayMillis: Long = 600L) : PointsEc
     }
 
     suspend fun recyclingPoints(simulateError: Boolean = false): Result<List<RecyclingPoint>> {
+        if (simulateError) {
+            delay(loadingDelayMillis)
+            return Result.failure(IllegalStateException("Demo loading error"))
+        }
+        remotePoints?.let { return pointRequest { it.loadPoints() } }
         delay(loadingDelayMillis)
-        return if (simulateError) Result.failure(IllegalStateException("Demo loading error"))
-        else Result.success(points.toList())
+        return Result.success(points.toList())
     }
 
     suspend fun recyclingPoint(id: String): Result<RecyclingPoint> {
-        delay(loadingDelayMillis)
-        return points.firstOrNull { it.id == id }?.let { Result.success(it) }
-            ?: Result.failure(IllegalArgumentException("Recycling point not found: $id"))
+        return pointRequest {
+            val point = if (remotePoints != null) {
+                remotePoints.findPoint(id)
+            } else {
+                delay(loadingDelayMillis)
+                points.firstOrNull { it.id == id }
+            }
+            requireNotNull(point) { "Recycling point not found: $id" }
+        }
     }
 
     suspend fun setFavourite(id: String) = mutex.withLock {
-        if (points.none { it.id == id }) return@withLock
+        if (remotePoints == null && points.none { it.id == id }) return@withLock
         val previous = _data.value
         val ids = previous.favouriteIds
         val next = previous.copy(favouriteIds = if (id in ids) ids - id else ids + id)
         EcoLocalCache.save(next)
         _data.value = next
+    }
+
+    private suspend fun <T> pointRequest(request: suspend () -> T): Result<T> = try {
+        Result.success(request())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 
     suspend fun currentUser(): Result<EcoUser> {

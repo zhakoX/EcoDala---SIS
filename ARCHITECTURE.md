@@ -5,7 +5,6 @@
 | Папка | Что здесь искать |
 | --- | --- |
 | MainActivity.kt | Запуск приложения, тема, инициализация локального состояния |
-| data/remote | Retrofit, API, DTO — формат ответа сервера |
 | data/local | Сохранение профиля и истории на устройстве |
 | data/dummy | Исходные демонстрационные данные |
 | data/repository | Реализации репозиториев, получение и преобразование данных |
@@ -24,7 +23,7 @@
 presentation/home — главная; map — карта и карточка пункта; submit — сдача отходов;
 leaderboard — рейтинг; profile — профиль, история, настройки и поддержка;
 achievements — достижения; challenges — задания; tree — дерево;
-weather — прогноз; splash — стартовый экран.
+splash — стартовый экран.
 
 Внутри раздела:
 - XxxScreen.kt: Route связывает ViewModel с экраном, Screen отображает состояние и вызывает callbacks.
@@ -37,17 +36,11 @@ weather — прогноз; splash — стартовый экран.
 
 presentation → domain ← data
 
-domain не импортирует data, Android, Retrofit или Compose.
+domain не импортирует data, Android или Compose.
 Иконки и цвета WasteType находятся в core/ui/model/WasteTypeVisuals.kt.
 Число завершённых заданий приходит в use case через PointsEconomyRepository.
 Создание конкретных репозиториев пока выполняется в Route/ViewModel; отдельного DI-фреймворка нет.
-Большинство экранов используют LocalEcoRepository; только weather получает реальные сетевые данные.
-
-## Пример сетевого запроса
-
-WeatherScreen → WeatherViewModel → WeatherRepository → WeatherRepositoryImpl → WeatherApi.
-Ответ DTO преобразуется в WeatherDay. Экран показывает Loading, Success или Error и кнопку Retry.
-Подробности учебного задания: SIS5.md.
+Большинство экранов используют LocalEcoRepository.
 
 ## Тесты и проверка
 

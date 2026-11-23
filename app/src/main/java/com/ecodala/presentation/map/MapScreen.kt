@@ -127,7 +127,7 @@ fun MapScreen(
                 MapSearchBar(uiState.searchQuery, onSearchQueryChange)
                 Spacer(Modifier.height(12.dp))
                 WasteFilterRow(uiState.selectedWasteType, onCategorySelected)
-                Text(strings.sis4Text("Demo locations · illustrative distances", "Демо-точки · условные расстояния", "Демо нүктелер · шартты қашықтықтар"),
+                Text("Almaty · © OpenStreetMap contributors",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp))
             }
@@ -137,8 +137,15 @@ fun MapScreen(
                         label = strings.sis4Text("Loading recycling points…", "Загрузка пунктов…", "Пункттер жүктелуде…"),
                         modifier = Modifier.align(Alignment.Center).padding(24.dp))
                     uiState.errorMessage != null -> Column(Modifier.align(Alignment.Center).padding(24.dp)) {
-                        EcoErrorState(message = strings.sis4Text("Demo loading error. Retry or turn off error mode.",
-                            "Демо-ошибка загрузки. Повторите или отключите режим ошибки.", "Демо жүктеу қатесі. Қайталаңыз немесе қате режимін өшіріңіз."), onRetryClick = onRetry,
+                        EcoErrorState(
+                            message = if (uiState.demoErrorEnabled) {
+                                strings.sis4Text("Demo loading error", "Демо-ошибка загрузки", "Демо жүктеу қатесі")
+                            } else {
+                                strings.sis4Text("Could not load recycling points. Check your connection.",
+                                    "Не удалось загрузить пункты. Проверьте интернет.",
+                                    "Пункттер жүктелмеді. Интернет байланысын тексеріңіз.")
+                            },
+                            onRetryClick = onRetry,
                             title = strings.sis4Text("Loading error", "Ошибка загрузки", "Жүктеу қатесі"),
                             retryLabel = strings.sis4Text("Retry", "Повторить", "Қайталау"))
                         if (uiState.demoErrorEnabled) TextButton(onClick = onDemoErrorDisabled) {
@@ -235,8 +242,9 @@ private fun OpenStreetMapView(
                 position = GeoPoint(point.latitude, point.longitude)
                 title = point.name
                 snippet = point.address
-                icon = createWasteMarkerIcon(context, point.acceptedWasteTypes.firstOrNull() ?: WasteType.Plastic,
-                    selectedPoint?.id == point.id)
+                point.acceptedWasteTypes.firstOrNull()?.let { type ->
+                    icon = createWasteMarkerIcon(context, type, selectedPoint?.id == point.id)
+                }
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                 setOnMarkerClickListener { _, _ -> onPointSelected(point); true }
             })
@@ -491,11 +499,13 @@ private fun RecyclingPointPreviewCard(
                         tint = EcoGreen,
                         modifier = Modifier.size(15.dp)
                     )
-                    Text(
-                        text = strings.distanceAway(point.rating, point.distanceMeters),
-                        color = Color(0xFF366B42),
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    if (!point.id.startsWith("osm-")) {
+                        Text(
+                            text = strings.distanceAway(point.rating, point.distanceMeters),
+                            color = Color(0xFF366B42),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
                 return@Column
             }
@@ -509,11 +519,13 @@ private fun RecyclingPointPreviewCard(
                     tint = EcoGreen,
                     modifier = Modifier.size(17.dp)
                 )
-                Text(
-                    text = strings.distanceAway(point.rating, point.distanceMeters),
-                    color = Color(0xFF366B42),
-                    style = MaterialTheme.typography.bodyMedium
-                )
+                if (!point.id.startsWith("osm-")) {
+                    Text(
+                        text = strings.distanceAway(point.rating, point.distanceMeters),
+                        color = Color(0xFF366B42),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(14.dp))
@@ -521,14 +533,17 @@ private fun RecyclingPointPreviewCard(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 InfoTile(
                     title = strings.acceptedItems,
-                    value = point.acceptedWasteTypes.take(3).joinToString(", ") { strings.wasteTypeName(it) },
+                    value = point.acceptedWasteTypes.take(3).joinToString(", ") { strings.wasteTypeName(it) }
+                        .ifBlank { strings.sis4Text("Not specified", "Не указано", "Көрсетілмеген") },
                     modifier = Modifier.weight(1f)
                 )
-                InfoTile(
-                    title = strings.reward,
-                    value = strings.points(point.rewardPoints),
-                    modifier = Modifier.weight(1f)
-                )
+                if (!point.id.startsWith("osm-")) {
+                    InfoTile(
+                        title = strings.reward,
+                        value = strings.points(point.rewardPoints),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))

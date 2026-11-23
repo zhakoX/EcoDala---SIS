@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ecodala.domain.model.WasteType
+import com.ecodala.presentation.waste_photo.WastePhotoSection
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.localization.approvedPoints
 import com.ecodala.core.localization.submissionFailed
@@ -81,7 +82,8 @@ fun SubmitWasteRoute(
             if (uiState.submitMessage == SubmitWasteMessage.Approved) onSubmitClick()
             else viewModel.submitWaste()
         },
-        modifier = modifier
+        modifier = modifier,
+        photoContent = { WastePhotoSection() }
     )
 }
 
@@ -95,7 +97,8 @@ fun SubmitWasteScreen(
     onCommentChange: (String) -> Unit,
     onBackClick: () -> Unit,
     onSubmitClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    photoContent: @Composable () -> Unit = {}
 ) {
     val strings = LocalEcoStrings.current
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -141,6 +144,11 @@ fun SubmitWasteScreen(
                             modifier = Modifier.weight(1f)
                         )
                     }
+                }
+
+                FormSection {
+                    FieldLabel("Photo Confirmation")
+                    photoContent()
                 }
 
                 FormSection {

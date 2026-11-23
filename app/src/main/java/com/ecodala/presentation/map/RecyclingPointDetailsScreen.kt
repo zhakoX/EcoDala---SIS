@@ -144,13 +144,15 @@ fun RecyclingPointDetailsScreen(
 
                 PointInfoRow(Icons.Filled.LocationOn, point.address)
                 Spacer(modifier = Modifier.height(9.dp))
-                PointInfoRow(Icons.Filled.Phone, point.phone)
-                Spacer(modifier = Modifier.height(9.dp))
+                if (point.phone.isNotBlank()) {
+                    PointInfoRow(Icons.Filled.Phone, point.phone)
+                    Spacer(modifier = Modifier.height(9.dp))
+                }
                 PointInfoRow(
                     icon = Icons.Filled.AccessTime,
                     text = point.openingHours,
                     trailing = {
-                        Text(
+                        if (!point.id.startsWith("osm-")) Text(
                             text = LocalEcoStrings.current.open,
                             modifier = Modifier
                                 .background(Color(0xFFDDF1DC), RoundedCornerShape(20.dp))
@@ -173,7 +175,11 @@ fun RecyclingPointDetailsScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                AcceptedWasteGrid(types = point.acceptedWasteTypes)
+                if (point.acceptedWasteTypes.isEmpty()) {
+                    Text("Виды сырья не указаны")
+                } else {
+                    AcceptedWasteGrid(types = point.acceptedWasteTypes)
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -207,12 +213,14 @@ fun RecyclingPointDetailsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedActionButton(
-                        label = LocalEcoStrings.current.call,
-                        icon = Icons.Filled.Call,
-                        onClick = onCallClick,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (point.phone.isNotBlank()) {
+                        OutlinedActionButton(
+                            label = LocalEcoStrings.current.call,
+                            icon = Icons.Filled.Call,
+                            onClick = onCallClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     OutlinedActionButton(
                         label = LocalEcoStrings.current.share,
                         icon = Icons.Filled.Share,

@@ -181,7 +181,6 @@ The app's current Kotlin package is `com.ecodala` (not the old `kz.ecodala`). Im
 app/src/main/java/com/ecodala/
 ├── MainActivity.kt
 ├── data/
-│   ├── remote/         # Retrofit API and DTOs
 │   ├── local/          # Device persistence
 │   ├── dummy/          # Demo fixtures
 │   └── repository/     # Repository implementations
@@ -198,7 +197,6 @@ app/src/main/java/com/ecodala/
 │   ├── achievements/
 │   ├── challenges/
 │   ├── tree/
-│   ├── weather/
 │   └── splash/
 └── core/               # Shared navigation, UI, translations, settings, logging
 ```
