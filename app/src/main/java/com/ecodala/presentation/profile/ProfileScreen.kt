@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Recycling
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Whatshot
 import androidx.compose.material.icons.filled.Yard
@@ -77,7 +77,7 @@ fun ProfileRoute(
     onRecyclingHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onSupportClick: () -> Unit,
-    onSignUpClick: () -> Unit,
+    onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel()
 ) {
@@ -92,7 +92,7 @@ fun ProfileRoute(
         onRecyclingHistoryClick = onRecyclingHistoryClick,
         onSettingsClick = onSettingsClick,
         onSupportClick = onSupportClick,
-        onSignUpClick = onSignUpClick,
+        onSignOutClick = onSignOutClick,
         onEditProfileClick = viewModel::startProfileEdit,
         onCancelProfileEdit = viewModel::cancelProfileEdit,
         onSaveProfileClick = viewModel::saveProfile,
@@ -119,7 +119,7 @@ fun ProfileScreen(
     onFullNameChange: (String) -> Unit = {},
     onEmailChange: (String) -> Unit = {},
     onRetryClick: () -> Unit = {},
-    onSignUpClick: () -> Unit = {},
+    onSignOutClick: () -> Unit = {},
 ) {
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -209,7 +209,7 @@ fun ProfileScreen(
                     onRecyclingHistoryClick = onRecyclingHistoryClick,
                     onSettingsClick = onSettingsClick,
                     onSupportClick = onSupportClick,
-                    onSignUpClick = onSignUpClick,
+                    onSignOutClick = onSignOutClick,
                 )
 
             }
@@ -652,11 +652,11 @@ private fun ProfileMenu(
     onRecyclingHistoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
     onSupportClick: () -> Unit,
-    onSignUpClick: () -> Unit,
+    onSignOutClick: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val strings = LocalEcoStrings.current
-        ProfileMenuItem(Icons.Filled.PersonAdd, "Sign Up", onSignUpClick)
+        ProfileMenuItem(Icons.AutoMirrored.Filled.Logout, "Sign out", onSignOutClick)
         ProfileMenuItem(Icons.Filled.EmojiEvents, strings.myAchievements, onAchievementsClick)
         ProfileMenuItem(Icons.Filled.History, strings.recyclingHistory, onRecyclingHistoryClick)
         ProfileMenuItem(Icons.Filled.Settings, strings.settings, onSettingsClick)

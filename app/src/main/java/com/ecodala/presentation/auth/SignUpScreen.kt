@@ -16,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,7 +32,7 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun SignUpScreen(
-    onBackClick: () -> Unit,
+    onAuthenticated: () -> Unit,
     viewModel: SignUpViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -43,7 +42,7 @@ fun SignUpScreen(
     val isLoading = current is SignUpState.Loading
 
     LaunchedEffect(current) {
-        if (current is SignUpState.Success) password = ""
+        if (current is SignUpState.Success) onAuthenticated()
     }
 
     Surface(Modifier.fillMaxSize()) {
@@ -54,12 +53,9 @@ fun SignUpScreen(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            TextButton(onClick = onBackClick) { Text("Back") }
-            Text("Sign Up", style = MaterialTheme.typography.headlineSmall)
+            Text("Sign in or create an account", style = MaterialTheme.typography.headlineSmall)
 
-            if (current is SignUpState.Success) {
-                Text("Account created for ${current.email}.")
-            } else {
+            if (current !is SignUpState.Success) {
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
@@ -84,11 +80,19 @@ fun SignUpScreen(
                     Text(current.message, color = MaterialTheme.colorScheme.error)
                 }
                 Button(
+                    onClick = { viewModel.signIn(email, password) },
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Sign in")
+                }
+
+                Button(
                     onClick = { viewModel.signUp(email, password) },
                     enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text(if (isLoading) "Creating account…" else "Create account")
+                    Text("Create account")
                 }
                 if (isLoading) CircularProgressIndicator()
             }

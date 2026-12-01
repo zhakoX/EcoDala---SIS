@@ -19,15 +19,12 @@ class VirtualTreeViewModel(
     val tree: StateFlow<VirtualTree> = _tree.asStateFlow()
 
     init {
-        viewModelScope.launch { repository.data.collect { refresh() } }
-    }
-
-    fun refresh() {
         viewModelScope.launch {
-            repository.currentUser()
-                .onSuccess { user ->
+            repository.data.collect {
+                repository.currentUser().onSuccess { user ->
                     _tree.value = buildTreeFromPoints(user.ecoPoints)
                 }
+            }
         }
     }
 

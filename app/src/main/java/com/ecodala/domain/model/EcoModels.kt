@@ -47,6 +47,15 @@ data class WasteSubmission(
     val createdAt: String
 )
 
+// Pieces do not have a measured weight.
+val WasteSubmission.measuredWeightKg: Double
+    get() = when (unit) {
+        "kg" -> quantity
+        "g" -> quantity / 1000.0
+        "bag" -> quantity * 2
+        else -> 0.0
+    }
+
 data class VirtualTree(
     val level: Int,
     val progressPercent: Int,

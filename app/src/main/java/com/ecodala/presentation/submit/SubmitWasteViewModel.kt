@@ -33,6 +33,7 @@ class SubmitWasteViewModel(
     private val repository: LocalEcoRepository,
     settingsStore: AppSettingsStore,
 ) : ViewModel() {
+
     private val _uiState = MutableStateFlow(SubmitWasteUiState())
     val uiState: StateFlow<SubmitWasteUiState> = _uiState.asStateFlow()
 

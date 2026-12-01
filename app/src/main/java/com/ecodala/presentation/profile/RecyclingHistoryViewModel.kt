@@ -6,6 +6,7 @@ import com.ecodala.data.dummy.DummyEcoData
 import com.ecodala.data.repository.LocalEcoRepository
 import com.ecodala.domain.model.WasteSubmission
 import com.ecodala.domain.model.WasteType
+import com.ecodala.domain.model.measuredWeightKg
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,8 +23,7 @@ data class RecyclingHistoryUiState(
         get() = selectedType?.let { type -> submissions.filter { it.wasteType == type } } ?: submissions
 
     val totalQuantityKg: Int
-        get() = submissions
-            .sumOf { if (it.unit == "g") it.quantity / 1000.0 else if (it.unit == "kg") it.quantity else if (it.unit == "bag") it.quantity * 2 else 0.0 }.toInt()
+        get() = submissions.sumOf { it.measuredWeightKg }.toInt()
 
     val totalPoints: Int
         get() = submissions.sumOf { it.earnedPoints }
@@ -36,30 +36,30 @@ class RecyclingHistoryViewModel(
     val uiState: StateFlow<RecyclingHistoryUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch { repository.data.collect { refresh() } }
+        viewModelScope.launch { repository.data.collect { reloadHistory() } }
     }
 
-    fun refresh() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
-            repository.submissions()
-                .onSuccess { submissions ->
-                    _uiState.update { state ->
-                        state.copy(
-                            submissions = submissions,
-                            isLoading = false
-                        )
-                    }
+    fun refresh() = reloadHistory()
+
+    private fun reloadHistory() {
+        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        repository.submissions()
+            .onSuccess { submissions ->
+                _uiState.update { state ->
+                    state.copy(
+                        submissions = submissions,
+                        isLoading = false
+                    )
                 }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.message
-                        )
-                    }
+            }
+            .onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessage = error.message
+                    )
                 }
-        }
+            }
     }
 
     fun onTypeSelected(type: WasteType?) {

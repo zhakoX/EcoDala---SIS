@@ -19,12 +19,11 @@ class AchievementsViewModel(
     val achievements: StateFlow<List<Achievement>> = _achievements.asStateFlow()
 
     init {
-        viewModelScope.launch { repository.data.collect { loadAchievements() } }
-    }
-
-    private fun loadAchievements() {
         viewModelScope.launch {
-            getAchievementProgress(DummyEcoData.currentUser.id).onSuccess { _achievements.value = it }
+            repository.data.collect {
+                getAchievementProgress(DummyEcoData.currentUser.id)
+                    .onSuccess { _achievements.value = it }
+            }
         }
     }
 }

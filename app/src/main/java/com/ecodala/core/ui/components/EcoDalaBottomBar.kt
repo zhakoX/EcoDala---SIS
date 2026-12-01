@@ -22,8 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -31,6 +29,8 @@ import androidx.compose.ui.unit.sp
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.navigation.EcoDalaRoute
 import com.ecodala.core.navigation.bottomNavDestinations
+import com.ecodala.core.ui.adaptive.isCompactHeight
+import com.ecodala.core.ui.adaptive.isCompactWidth
 import com.ecodala.core.ui.theme.EcoGreen
 
 @Composable
@@ -39,10 +39,8 @@ fun EcoDalaBottomBar(
     onDestinationClick: (String) -> Unit
 ) {
     val strings = LocalEcoStrings.current
-    val windowSize = LocalWindowInfo.current.containerSize
-    val density = LocalDensity.current
-    val compactHeight = with(density) { windowSize.height.toDp() < 820.dp }
-    val compactWidth = with(density) { windowSize.width.toDp() < 380.dp }
+    val compactHeight = isCompactHeight()
+    val compactWidth = isCompactWidth()
     val barHeight = if (compactHeight) 60.dp else 70.dp
     val verticalPadding = if (compactHeight) 2.dp else 6.dp
     val submitSize = if (compactHeight) 36.dp else 40.dp

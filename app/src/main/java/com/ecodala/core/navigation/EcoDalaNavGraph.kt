@@ -1,5 +1,7 @@
 package com.ecodala.core.navigation
 
+import com.ecodala.domain.repository.AuthRepository
+import org.koin.compose.koinInject
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -31,6 +33,7 @@ import com.ecodala.presentation.tree.VirtualTreeRoute
 
 @Composable
 fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
+    val authRepository = koinInject<AuthRepository>()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = currentDestination.shouldShowBottomBar()
@@ -53,7 +56,8 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
         ) {
             composable(EcoDalaRoute.Splash.route) {
                 SplashScreen(onFinished = {
-                    navController.navigate(EcoDalaRoute.Home.route) {
+                    val next = if (authRepository.currentUserId == null) EcoDalaRoute.SignUp else EcoDalaRoute.Home
+                    navController.navigate(next.route) {
                         popUpTo(EcoDalaRoute.Splash.route) { inclusive = true }
                     }
                 })
@@ -110,13 +114,24 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
                     onRecyclingHistoryClick = { navController.navigate(EcoDalaRoute.RecyclingHistory.route) },
                     onSettingsClick = { navController.navigate(EcoDalaRoute.Settings.route) },
                     onSupportClick = { navController.navigate(EcoDalaRoute.Support.route) },
-                    onSignUpClick = {
-                        navController.navigate(EcoDalaRoute.SignUp.route) { launchSingleTop = true }
+                    onSignOutClick = {
+                        authRepository.signOut()
+                        navController.navigate(EcoDalaRoute.SignUp.route) {
+                            popUpTo(EcoDalaRoute.Home.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
+                        // Drop saved tabs when the user signs out.
+                        bottomNavDestinations.forEach { navController.clearBackStack(it.route) }
                     },
                 )
             }
             composable(EcoDalaRoute.SignUp.route) {
-                SignUpScreen(onBackClick = { navController.popBackStack() })
+                SignUpScreen(onAuthenticated = {
+                    navController.navigate(EcoDalaRoute.Home.route) {
+                        popUpTo(EcoDalaRoute.SignUp.route) { inclusive = true }
+                        launchSingleTop = true
+                    }
+                })
             }
             composable(EcoDalaRoute.Achievements.route) {
                 AchievementsRoute(

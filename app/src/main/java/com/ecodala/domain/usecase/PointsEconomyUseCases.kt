@@ -1,6 +1,7 @@
 package com.ecodala.domain.usecase
 
 import com.ecodala.domain.model.MonthlyImpact
+import com.ecodala.domain.model.measuredWeightKg
 import com.ecodala.domain.model.EcoRatingCalculator
 import com.ecodala.domain.model.PointsSource
 import com.ecodala.domain.model.PointsWallet
@@ -48,7 +49,7 @@ class GetMonthlyImpactUseCase(
                 }
 
             MonthlyImpact(
-                recycledKg = submissions.sumOf { if (it.unit == "kg") it.quantity else if (it.unit == "g") it.quantity / 1000.0 else if (it.unit == "bag") it.quantity * 2 else 0.0 },
+                recycledKg = submissions.sumOf { it.measuredWeightKg },
                 submissions = submissions.size,
                 pointsEarned = events.filter { it.monthKey == monthKey }.sumOf { it.points },
                 challengeRewards = events.filter {

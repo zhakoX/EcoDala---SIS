@@ -103,7 +103,7 @@ class LocalEcoRepository(
 
     fun submissions() = Result.success(data.value.submissions)
 
-    suspend fun challenges(): Result<List<Challenge>> {
+    fun challenges(): Result<List<Challenge>> {
         val added = (data.value.submissions.size - DummyEcoData.wasteSubmissions.size).coerceAtLeast(0)
         return Result.success(DummyEcoData.challenges.map { challenge ->
             if (challenge.status != ChallengeStatus.Active) challenge else {

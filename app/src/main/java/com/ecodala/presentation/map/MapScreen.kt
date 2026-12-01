@@ -282,15 +282,17 @@ private fun OpenStreetMapView(
 }
 
 /** Navigation is delegated to an installed maps application; no route service or GPS required. */
+internal fun RecyclingPoint.mapLink(): String =
+    "https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}"
+
 fun Context.openRecyclingNavigation(point: RecyclingPoint) {
     val uri = "geo:${point.latitude},${point.longitude}?q=${point.latitude},${point.longitude}(${Uri.encode(point.name)})".toUri()
     val intent = Intent(Intent.ACTION_VIEW, uri)
     try {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
-        val link = "https://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}"
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, link.toUri()))
+            startActivity(Intent(Intent.ACTION_VIEW, point.mapLink().toUri()))
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, "No app available to open the route", Toast.LENGTH_SHORT).show()
         }

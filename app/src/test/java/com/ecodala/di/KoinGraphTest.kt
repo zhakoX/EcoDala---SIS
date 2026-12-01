@@ -12,9 +12,7 @@ import com.ecodala.domain.repository.PointsEconomyRepository
 import com.ecodala.domain.repository.RecyclingPointsRepository
 import com.ecodala.presentation.map.MapViewModel
 import com.ecodala.presentation.map.RecyclingPointDetailsViewModel
-import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.inject.Provider
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -32,8 +30,6 @@ import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import retrofit2.Retrofit
-import java.util.concurrent.Executor
-import java.util.concurrent.ScheduledExecutorService
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class KoinGraphTest {
@@ -42,19 +38,16 @@ class KoinGraphTest {
     @OptIn(KoinExperimentalAPI::class)
     @Test fun verifyModules() {
         module { includes(networkModule, appModule) }.verify(
+            extraTypes = listOf(FirebaseAuth::class),
             injections = injectedParameters(
                 definition<MapViewModel>(SavedStateHandle::class),
                 definition<RecyclingPointDetailsViewModel>(String::class),
-                // FirebaseAuth.getInstance() obtains these from the Firebase SDK.
-                definition<FirebaseAuth>(
-                    FirebaseApp::class, Provider::class, Executor::class, ScheduledExecutorService::class,
-                ),
             ),
         )
     }
 
     @Test fun networkObjectsAreSharedAndMapAndDetailsResolveFromKoin() = runTest {
-        val application = koinApplication { modules(networkModule, appModule) }
+        val application = koinApplication { modules(networkModule, firebaseModule, appModule) }
         val graph = application.koin
         val store = ViewModelStore()
         try {

@@ -25,13 +25,17 @@ data class MapUiState(
     val showList: Boolean = false,
     val favouriteSaveFailed: Boolean = false
 ) {
-    // Derived application state belongs with UiState, never in the Screen.
     val filteredPoints: List<RecyclingPoint>
-        get() = allPoints.filter { point ->
-            (selectedWasteType == null || selectedWasteType in point.acceptedWasteTypes) &&
-                (searchQuery.isBlank() || point.name.contains(searchQuery.trim(), true) ||
-                    point.address.contains(searchQuery.trim(), true) ||
-                    point.acceptedWasteTypes.any { it.title.contains(searchQuery.trim(), true) })
+        get() {
+            val query = searchQuery.trim()
+            val wasteType = selectedWasteType
+            return allPoints.filter { point ->
+                val matchesType = wasteType == null || wasteType in point.acceptedWasteTypes
+                val matchesSearch = query.isEmpty() || point.name.contains(query, ignoreCase = true) ||
+                    point.address.contains(query, ignoreCase = true) ||
+                    point.acceptedWasteTypes.any { it.title.contains(query, ignoreCase = true) }
+                matchesType && matchesSearch
+            }
         }
 }
 
@@ -42,7 +46,7 @@ class MapViewModel(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState(
         searchQuery = savedStateHandle["search"] ?: "",
-        selectedWasteType = savedStateHandle.get<String>("category")?.let { WasteType.valueOf(it) },
+        selectedWasteType = WasteType.entries.firstOrNull { it.name == savedStateHandle.get<String>("category") },
         showList = savedStateHandle["showList"] ?: false
     ))
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
@@ -56,7 +60,7 @@ class MapViewModel(
         refreshMapData()
     }
 
-    fun refreshMapData() {
+    private fun refreshMapData() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null, selectedPoint = null) }

@@ -521,7 +521,7 @@ private fun Context.openDialer(phone: String) {
 }
 
 private fun Context.sharePoint(point: RecyclingPoint) {
-    val text = "${point.name}\n${point.address}\nhttps://www.google.com/maps/search/?api=1&query=${point.latitude},${point.longitude}"
+    val text = "${point.name}\n${point.address}\n${point.mapLink()}"
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, text)

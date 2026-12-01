@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 
 
-    id("com.google.gms.google-services")
+    alias(libs.plugins.google.services)
 
 }
 
@@ -136,71 +136,75 @@ dependencies {
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test)
 
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
-    implementation("com.google.firebase:firebase-auth")
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.analytics)
+    implementation(libs.kotlinx.coroutines.play.services)
 
 
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
-    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
 
     // Java API desugaring
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring(libs.desugarJdkLibs)
 
     // Jetpack Compose
     implementation(
-        platform("androidx.compose:compose-bom:2026.09.00")
+        platform(libs.compose.bom)
     )
 
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
+    implementation(libs.composeUi)
+    implementation(libs.composePreview)
+    implementation(libs.material3)
+    implementation(libs.material.icons.extended)
 
     // AndroidX Activity
     implementation(
-        "androidx.activity:activity-compose:1.13.0"
+        libs.activity.compose
     )
 
     // AndroidX AppCompat
     implementation(
-        "androidx.appcompat:appcompat:1.8.0"
+        libs.appcompat
     )
 
     // Lifecycle / MVVM
     implementation(
-        "androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0"
+        libs.lifecycle.viewmodel.compose
     )
 
     implementation(
-        "androidx.lifecycle:lifecycle-runtime-compose:2.11.0"
+        libs.lifecycle.runtime.compose
     )
 
     // Navigation
     implementation(
-        "androidx.navigation:navigation-compose:2.10.2"
+        libs.navigation.compose
     )
 
     // DataStore
-    implementation("androidx.datastore:datastore-preferences:1.3.0")
+    implementation(libs.datastore.preferences)
 
     // Kotlin Coroutines
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation(libs.kotlinx.coroutines.android)
 
     // OpenStreetMap
     implementation(
-        "org.osmdroid:osmdroid-android:6.1.20"
+        libs.osmdroid.android
     )
 
     // Unit Testing
     testImplementation(
-        "junit:junit:4.13.2"
+        libs.junit
     )
 
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.kotlinx.coroutines.test)
 
     // Debug Tools
     debugImplementation(
-        "androidx.compose.ui:ui-tooling"
+        libs.composeTooling
     )
 
 }
