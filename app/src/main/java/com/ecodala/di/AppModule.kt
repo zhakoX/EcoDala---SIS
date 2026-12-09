@@ -1,67 +1,54 @@
 package com.ecodala.di
 
-import com.ecodala.core.settings.AppSettingsStore
-import com.ecodala.data.local.EcoLocalCache
-import com.ecodala.data.local.LocalProfileStore
-import com.ecodala.data.repository.LocalEcoRepository
-import com.ecodala.data.repository.OverpassRecyclingPointsRepository
-import com.ecodala.data.repository.AuthRepositoryImpl
-import com.ecodala.domain.repository.AuthRepository
-import com.ecodala.domain.repository.PointsEconomyRepository
-import com.ecodala.domain.repository.RecyclingPointsRepository
-import com.ecodala.domain.usecase.GetAchievementProgressUseCase
-import com.ecodala.domain.usecase.GetMonthlyImpactUseCase
-import com.ecodala.domain.usecase.GetPointsWalletUseCase
-import com.ecodala.domain.usecase.GetStreakSummaryUseCase
-import com.ecodala.presentation.achievements.AchievementsViewModel
-import com.ecodala.presentation.challenges.ChallengesViewModel
-import com.ecodala.presentation.auth.SignUpViewModel
-import com.ecodala.presentation.home.HomeViewModel
-import com.ecodala.presentation.leaderboard.LeaderboardViewModel
-import com.ecodala.presentation.map.MapViewModel
-import com.ecodala.presentation.map.RecyclingPointDetailsViewModel
-import com.ecodala.presentation.profile.ProfileViewModel
-import com.ecodala.presentation.profile.RecyclingHistoryViewModel
-import com.ecodala.presentation.profile.SettingsViewModel
-import com.ecodala.presentation.profile.SupportViewModel
-import com.ecodala.presentation.submit.SubmitWasteViewModel
-import com.ecodala.presentation.tree.VirtualTreeViewModel
-import com.ecodala.presentation.waste_photo.WastePhotoViewModel
+import com.ecodala.core.data.repository.FirestorePointsRepository
+import com.ecodala.core.domain.repository.PointsEconomyRepository
+import com.ecodala.feature.achievements.presentation.AchievementsViewModel
+import com.ecodala.feature.auth.presentation.AuthViewModel
+import com.ecodala.feature.auth.presentation.ForgotPasswordViewModel
+import com.ecodala.feature.challenges.presentation.ChallengesViewModel
+import com.ecodala.feature.home.presentation.HomeViewModel
+import com.ecodala.feature.leaderboard.presentation.LeaderboardViewModel
+import com.ecodala.feature.map.presentation.MapViewModel
+import com.ecodala.feature.map.presentation.RecyclingPointDetailsViewModel
+import com.ecodala.feature.profile.presentation.NotificationsViewModel
+import com.ecodala.feature.profile.presentation.ProfileViewModel
+import com.ecodala.feature.profile.presentation.RecyclingHistoryViewModel
+import com.ecodala.feature.profile.presentation.SettingsViewModel
+import com.ecodala.feature.profile.presentation.SupportViewModel
+import com.ecodala.feature.scanner.presentation.AiWasteScannerViewModel
+import com.ecodala.feature.splash.presentation.SplashViewModel
+import com.ecodala.feature.submit.presentation.SubmitWasteViewModel
+import com.ecodala.feature.tree.presentation.VirtualTreeViewModel
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
+import com.ecodala.core.domain.repository.RecyclingPointsRepository
+import com.ecodala.core.data.repository.OverpassRecyclingPointsRepository
+
 val appModule = module {
-    single { AppSettingsStore }
-    single { EcoLocalCache }
-    single { LocalProfileStore }
-    single { LocalEcoRepository(cache = get(), profileStore = get()) }
-    single<PointsEconomyRepository> { get<LocalEcoRepository>() }
     single<RecyclingPointsRepository> { OverpassRecyclingPointsRepository(get()) }
-    single<AuthRepository> { AuthRepositoryImpl(get()) }
-
-    factory { GetAchievementProgressUseCase(get()) }
-    factory { GetMonthlyImpactUseCase(get()) }
-    factory { GetPointsWalletUseCase(get()) }
-    factory { GetStreakSummaryUseCase(get()) }
-
+    single { com.ecodala.core.data.repository.FacilityNotesRepository(get(), get(), get()) }
+    viewModel { com.ecodala.feature.map.presentation.ReportDetailsViewModel(get(), get()) }
+    single { com.ecodala.core.data.repository.FacilitiesRepository(get()) }
+    single<PointsEconomyRepository> { FirestorePointsRepository(get()) }
     viewModel { AchievementsViewModel(get(), get()) }
+    viewModel { AuthViewModel(get()) }
+    viewModel { ForgotPasswordViewModel(get()) }
     viewModel { ChallengesViewModel(get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
-    viewModel { LeaderboardViewModel(get(), get()) }
-    viewModel {
-        MapViewModel(
-            savedStateHandle = get(),
-            repository = get(),
-            recyclingPointsRepository = get(),
-        )
-    }
-    viewModel { (pointId: String) -> RecyclingPointDetailsViewModel(pointId, get()) }
-    viewModel { SignUpViewModel(get()) }
-    viewModel { ProfileViewModel(get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get()) }
+    viewModel { LeaderboardViewModel(get()) }
+    viewModel { com.ecodala.feature.map.presentation.FacilityDetailsViewModel(get(), get(), get()) }
+    single { com.ecodala.core.data.repository.StreetRouteRepository(get()) }
+    viewModel { MapViewModel(get(), get(), get(), get()) }
+    viewModel { RecyclingPointDetailsViewModel(get(), get()) }
+    single { com.ecodala.core.notifications.NotificationInbox(get<android.content.Context>(), get()) }
+    viewModel { NotificationsViewModel(get()) }
+    viewModel { ProfileViewModel(get(), get()) }
     viewModel { RecyclingHistoryViewModel(get()) }
     viewModel { SettingsViewModel(get()) }
     viewModel { SupportViewModel() }
-    viewModel { SubmitWasteViewModel(get(), get()) }
+    viewModel { AiWasteScannerViewModel() }
+    viewModel { SplashViewModel() }
+    viewModel { SubmitWasteViewModel(get()) }
     viewModel { VirtualTreeViewModel(get()) }
-    viewModel { WastePhotoViewModel() }
 }

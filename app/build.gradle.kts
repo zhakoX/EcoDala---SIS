@@ -1,26 +1,26 @@
-import java.util.Properties
-
 plugins {
-    id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
-
-
-    alias(libs.plugins.google.services)
-
+    alias(libs.plugins.androidApplication)
+    alias(libs.plugins.kotlinAndroid)
+    alias(libs.plugins.kotlinCompose)
 }
 
-// Local configuration
+import java.util.Properties
+
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 val localProperties = Properties().apply {
     val file = rootProject.file("local.properties")
     if (file.exists()) {
-        file.inputStream().use { load(it) }
+        file.inputStream().use(::load)
     }
 }
 
 val keystoreProperties = Properties().apply {
     val file = rootProject.file("keystore.properties")
     if (file.exists()) {
-        file.inputStream().use { load(it) }
+        file.inputStream().use(::load)
     }
 }
 
@@ -39,22 +39,15 @@ val releaseSigningReady = listOf(
 
 android {
     namespace = "com.ecodala"
-
-    compileSdk = 37
-    buildToolsVersion = "37.0.0"
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.ecodala"
-
         minSdk = 24
-        targetSdk = 37
-
-        versionCode = 4
-        versionName = "2.0.2-sis4"
-    }
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildFeatures {
@@ -65,49 +58,27 @@ android {
     signingConfigs {
         if (releaseSigningReady) {
             create("release") {
-                storeFile = file(
-                    secret("ECODALA_RELEASE_STORE_FILE").orEmpty()
-                )
-                storePassword = secret(
-                    "ECODALA_RELEASE_STORE_PASSWORD"
-                )
-                keyAlias = secret(
-                    "ECODALA_RELEASE_KEY_ALIAS"
-                )
-                keyPassword = secret(
-                    "ECODALA_RELEASE_KEY_PASSWORD"
-                )
+                storeFile = file(secret("ECODALA_RELEASE_STORE_FILE").orEmpty())
+                storePassword = secret("ECODALA_RELEASE_STORE_PASSWORD")
+                keyAlias = secret("ECODALA_RELEASE_KEY_ALIAS")
+                keyPassword = secret("ECODALA_RELEASE_KEY_PASSWORD")
             }
         }
     }
 
     buildTypes {
         debug {
-            buildConfigField(
-                "Boolean",
-                "ECODALA_LOGGING_ENABLED",
-                "true"
-            )
+            buildConfigField("Boolean", "ECODALA_LOGGING_ENABLED", "true")
         }
-
         release {
-            buildConfigField(
-                "Boolean",
-                "ECODALA_LOGGING_ENABLED",
-                "false"
-            )
-
+            buildConfigField("Boolean", "ECODALA_LOGGING_ENABLED", "false")
             if (releaseSigningReady) {
                 signingConfig = signingConfigs.getByName("release")
             }
-
             isMinifyEnabled = true
             isShrinkResources = true
-
             proguardFiles(
-                getDefaultProguardFile(
-                    "proguard-android-optimize.txt"
-                ),
+                getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
@@ -115,96 +86,55 @@ android {
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true
-
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(
-            org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-        )
-    }
+    jvmToolchain(17)
 }
 
 dependencies {
-    implementation(platform(libs.koin.bom))
-    implementation(libs.koin.android)
-    implementation(libs.koin.androidx.compose)
-    testImplementation(platform(libs.koin.bom))
-    testImplementation(libs.koin.test)
-
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.auth)
-    implementation(libs.firebase.firestore)
-    implementation(libs.firebase.messaging)
-    implementation(libs.firebase.analytics)
-    implementation(libs.kotlinx.coroutines.play.services)
-
-
-    implementation(libs.retrofit)
-    implementation(libs.converter.gson)
-
-    // Java API desugaring
     coreLibraryDesugaring(libs.desugarJdkLibs)
-
-    // Jetpack Compose
-    implementation(
-        platform(libs.compose.bom)
-    )
-
-    implementation(libs.composeUi)
-    implementation(libs.composePreview)
+    implementation(platform(libs.firebaseBom))
+    implementation(libs.firebaseAuth)
+    implementation(libs.firebaseFirestore)
+    implementation(libs.firebaseMessaging)
+    implementation(libs.firebaseAnalytics)
+    implementation(libs.coroutinesPlayServices)
+    implementation(platform(libs.koinBom))
+    implementation(libs.koinAndroid)
+    implementation(libs.koinCompose)
+    implementation(libs.lifecycleRuntimeCompose)
+    implementation(platform(libs.composeBom))
+    implementation(libs.activityCompose)
+    implementation(libs.appcompat)
     implementation(libs.material3)
-    implementation(libs.material.icons.extended)
+    implementation(libs.materialIconsExtended)
+    implementation(libs.ui)
+    implementation(libs.uiToolingPreview)
+    implementation(libs.lifecycleViewmodelCompose)
+    implementation(libs.navigationCompose)
+    implementation(libs.datastorePreferences)
+    implementation(libs.kotlinxCoroutinesAndroid)
+    implementation(libs.okhttp)
+    implementation(libs.retrofit)
+    implementation(libs.converterMoshi)
+    implementation(libs.moshiKotlin)
+    implementation(libs.playServicesLocation)
+    implementation(libs.osmdroidAndroid)
+    implementation(libs.cameraCore)
+    implementation(libs.cameraCamera2)
+    implementation(libs.cameraLifecycle)
+    implementation(libs.cameraView)
 
-    // AndroidX Activity
-    implementation(
-        libs.activity.compose
-    )
+    androidTestImplementation(libs.androidTestJunit)
+    androidTestImplementation(libs.androidTestRunner)
 
-    // AndroidX AppCompat
-    implementation(
-        libs.appcompat
-    )
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinxCoroutinesTest)
 
-    // Lifecycle / MVVM
-    implementation(
-        libs.lifecycle.viewmodel.compose
-    )
-
-    implementation(
-        libs.lifecycle.runtime.compose
-    )
-
-    // Navigation
-    implementation(
-        libs.navigation.compose
-    )
-
-    // DataStore
-    implementation(libs.datastore.preferences)
-
-    // Kotlin Coroutines
-    implementation(libs.kotlinx.coroutines.android)
-
-    // OpenStreetMap
-    implementation(
-        libs.osmdroid.android
-    )
-
-    // Unit Testing
-    testImplementation(
-        libs.junit
-    )
-
-    testImplementation(libs.kotlinx.coroutines.test)
-
-    // Debug Tools
-    debugImplementation(
-        libs.composeTooling
-    )
-
+    debugImplementation(libs.uiTooling)
+    debugImplementation(libs.uiTestManifest)
 }

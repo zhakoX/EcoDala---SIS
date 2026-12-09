@@ -1,3 +1,77 @@
 <resources>
     <string name="app_name">EcoDala</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <string name="capture_photo">Фотоға түсіру</string>
+    <string name="manual_category">Фотоға түсіріп, қалдық санатын өзіңіз таңдаңыз.</string>
+    <string name="remove_photo">Фотосуретті алып тастау</string>
+    <string name="edit_note">Жазбаны өңдеу</string>
+    <string name="delete_entry">Жазбаны жою</string>
+    <string name="cancel_action">Бас тарту</string>
+    <string name="save_action">Сақтау</string>
+    <string name="delete_question">Осы қайта өңдеу жазбасы жойылсын ба?</string>
+    <string name="no_entries">Қайта өңдеу жазбалары жоқ</string>
+    <string name="notification_permission_denied">Хабарландырулар өшірулі. Оларға баптауларда рұқсат бере аласыз.</string>
+    <string name="recycling_list">Қайта өңдеу пункттері</string>
+    <string name="no_points">Сәйкес пункттер табылмады</string>
+    <string name="support_no_contact">Расталған қолдау байланысы әзірге жоқ.</string>
+    <string name="share_request">Жобаны бөлісу</string>
+    <string name="support_draft_help">Хабарлама жазып, бөлісу мәзірінен алушыны таңдаңыз.</string>
+    <string name="rank_empty">Жарияланған нәтижелер әзірге жоқ.</string>
+    <string name="rank_error">Рейтинг жүктелмеді.</string>
+    <string name="rank_loading">Жүктелуде…</string>
+    <string name="rank_retry">Қайталау</string>
+    <string name="note_save">Құрылғыда сақтау</string>
+    <string name="note_saved">Құрылғыда сақталды</string>
+    <string name="note_failed">Жазбаны сақтау немесе ашу мүмкін болмады.</string>
+    <string name="note_photo_hint">Фото тіркеу үшін сақталған жазбаны ашыңыз.</string>
+    <string name="note_actions">Жеке жазбалар</string>
+    <string name="verify_email_title">Электрондық поштаңызды растаңыз</string>
+    <string name="verify_email_link">Растау сілтемесі келіп тұрса, оны ашыңыз. Жаңа сілтемені осы жерден сұрай аласыз.</string>
+    <string name="verify_email_later">Жалғастырып, мекенжайыңызды кейінірек растай аласыз.</string>
+    <string name="verify_email_continue">EcoDala-ға өту</string>
+    <string name="verify_email_login">Кіру бетіне қайту</string>
+    <string name="route_consent_title">Бағыт құру керек пе?</string>
+    <string name="route_consent_body">EcoDala шамамен орналасқан жеріңіз бен пункт координаттарын OpenStreetMap бағыттау қызметіне жібереді. Қызмет сұрауды журналда сақтауы мүмкін.</string>
+    <string name="route_continue">Бағыт құру</string>
+    <string name="route_loading">Бағыт құрылуда…</string>
+    <string name="route_unavailable">Бағыт қолжетімсіз. Қайта көру үшін бағыт түймесін басыңыз.</string>
+    <string name="route_unsupported">Бұл көлік түрі үшін бағыт қолжетімсіз.</string>
+    <string name="route_estimate">OpenStreetMap бағыты · уақыт шамамен</string>
+    <string name="route_time">Шамамен уақыт</string>
+    <string name="route_walk">Жаяу</string>
+    <string name="route_bike">Велосипед</string>
+    <string name="route_scooter">Самокат</string>
+    <string name="route_moto">Мотоцикл</string>
+    <string name="route_car">Көлік</string>
+    <string name="route_taxi">Такси</string>
+    <string name="route_bus">Автобус</string>
+    <string name="verify_email_resend">Растау сілтемесін қайта жіберу</string>
+    <string name="verify_email_sent">Электрондық поштаңыздағы растау сілтемесін ашыңыз.</string>
+    <string name="verify_email_failed">Сілтемені жіберу мүмкін болмады. Қайталап көріңіз.</string>
+    <string name="navigate_back">Артқа</string>
+    <string name="recycling_search_hint">Басқа қалдық түрін таңдаңыз немесе іздеу сұрауын өзгертіңіз</string>
 </resources>

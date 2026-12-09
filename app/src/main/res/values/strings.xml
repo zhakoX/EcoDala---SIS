@@ -1,3 +1,77 @@
 <resources>
     <string name="app_name">EcoDala</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <string name="capture_photo">Take photo</string>
+    <string name="manual_category">Take a photo and choose the waste category yourself.</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="edit_note">Edit note</string>
+    <string name="delete_entry">Delete entry</string>
+    <string name="cancel_action">Cancel</string>
+    <string name="save_action">Save</string>
+    <string name="delete_question">Delete this recycling entry?</string>
+    <string name="no_entries">No recycling entries</string>
+    <string name="notification_permission_denied">Notifications are disabled. You can allow them in Settings.</string>
+    <string name="recycling_list">Recycling points</string>
+    <string name="no_points">No matching points</string>
+    <string name="support_no_contact">There is no verified support contact.</string>
+    <string name="share_request">Share draft</string>
+    <string name="support_draft_help">Write a message and choose its recipient in the share menu.</string>
+    <string name="rank_empty">No published results yet.</string>
+    <string name="rank_error">Rankings could not be loaded.</string>
+    <string name="rank_loading">Loading…</string>
+    <string name="rank_retry">Retry</string>
+    <string name="note_save">Save on this device</string>
+    <string name="note_saved">Saved on this device</string>
+    <string name="note_failed">Could not save or load the note.</string>
+    <string name="note_photo_hint">Open the saved note to attach a photo.</string>
+    <string name="note_actions">Personal notes</string>
+    <string name="verify_email_title">Verify your email</string>
+    <string name="verify_email_link">Open the verification link if it has arrived. You can request another one here.</string>
+    <string name="verify_email_later">You can continue and confirm your address later.</string>
+    <string name="verify_email_continue">Continue to EcoDala</string>
+    <string name="verify_email_login">Back to login</string>
+    <string name="route_consent_title">Build a street route?</string>
+    <string name="route_consent_body">EcoDala will send your approximate location and the recycling point to the OpenStreetMap routing service, which can log the request.</string>
+    <string name="route_continue">Build route</string>
+    <string name="route_loading">Building street route…</string>
+    <string name="route_unavailable">Street route unavailable. Tap the route button to try again.</string>
+    <string name="route_unsupported">Street routing is unavailable for this mode.</string>
+    <string name="route_estimate">OpenStreetMap route · estimated time</string>
+    <string name="route_time">Estimated time</string>
+    <string name="route_walk">Walk</string>
+    <string name="route_bike">Bike</string>
+    <string name="route_scooter">Scooter</string>
+    <string name="route_moto">Motorcycle</string>
+    <string name="route_car">Car</string>
+    <string name="route_taxi">Taxi</string>
+    <string name="route_bus">Bus</string>
+    <string name="verify_email_resend">Resend verification</string>
+    <string name="verify_email_sent">Check your email for the verification link.</string>
+    <string name="verify_email_failed">Could not send the link. Try again.</string>
+    <string name="navigate_back">Back</string>
+    <string name="recycling_search_hint">Try another waste type or search query</string>
 </resources>

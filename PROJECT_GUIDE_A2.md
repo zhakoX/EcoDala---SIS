@@ -1,67 +1,44 @@
-# EcoDala: a guide for my demo
+# My EcoDala guide
 
-## Start the app
+EcoDala helps people find recycling points in Almaty. I can open the map, search for a place, and see its details. The app has English, Russian and Kazakh text. It has light and dark colors.
 
-Open the app. The home page shows points and progress. Use the bottom bar to open the map, the waste form, the leaderboard, or the profile.
+## How the map works
 
-## Find the code
+The screen shows data. The ViewModel keeps the state. The repository gets places from OpenStreetMap. Retrofit sends a web request. Moshi reads the JSON answer. Each place has an ID. The detail screen uses this ID to show the right place.
 
-Main code is in `app/src/main/java/com/ecodala`. Tests are in `app/src/test/java/com/ecodala`.
+When the app waits, it shows a loading message. If the request fails, I can try again. I can turn off the internet to test this. I can rotate the phone and check my search.
 
-| File or folder | What it does |
-| --- | --- |
-| `app/build.gradle.kts` | Lists the libraries the app uses. |
-| `gradle/libs.versions.toml` | Lists library versions and the short names used in Gradle. |
-| `AndroidManifest.xml` | Tells Android how to start EcoDala. It also lists the internet and camera permissions. |
-| `EcoDalaApplication.kt` | Starts Koin when the app starts. |
-| `MainActivity.kt` | Reads saved data and opens the Compose app. |
-| `core/navigation/EcoDalaNavGraph.kt` | Connects the screens. |
-| `core/navigation/EcoDalaRoute.kt` | Has the names of the screens. |
-| `core/ui` and `core/localization` | Have shared UI parts, colors, and text. |
+## How the parts connect
 
-## Screens
+Koin creates the objects. The app starts Koin once. A ViewModel gets a repository in its constructor. The screen can use the same ViewModel after I rotate the phone.
 
-A `Screen` shows the UI. A `ViewModel` holds the screen state. When state changes, Compose updates the screen. A `Route` connects the screen to its ViewModel.
+Firebase handles email and password accounts. Each user has a private list in Firestore. I can add a record, change its note, and delete it. A listener tells the app when the list changes. I can take a photo and choose the waste type myself. I must show what I tested. I can use the course table to find work that still needs a test.
 
-| Folder | What to show |
-| --- | --- |
-| `presentation/home` | Points and a quick view of progress. |
-| `presentation/map` | Search, filters, saved points, and point details. |
-| `presentation/submit` and `presentation/waste_photo` | The waste form and its camera preview. |
-| `presentation/profile` | Local profile, history, settings, and demo support. |
-| `presentation/auth` | Sign Up. Firebase Authentication creates an account and returns a result. |
-| `presentation/leaderboard`, `achievements`, `challenges`, and `tree` | Rank, rewards, tasks, and tree progress. |
-| `presentation/splash` | The first screen. It opens Home. |
+## Practice before the defense
 
-## Where the data comes from
+- Open a list. Open one item. Go back.
+- Trace one click from a screen to its ViewModel.
+- Show where the app reads JSON and builds a recycling point.
+- Show the Koin module and explain why the HTTP client is shared.
+- Explain loading, empty, data and error states with a real example.
+- Make a small change and explain it without AI.
 
-- `OverpassApi.kt` describes the request for recycling points in Almaty.
-- `RecyclingPointsRepository.kt` says what the map can ask for.
-- `OverpassRecyclingPointsRepository.kt` reads the server reply and makes map points. If the request fails, the map can show saved points and a Retry button.
-- `AlmatyOfflineSnapshot.kt` has a small list of real points for use without a server reply.
-- `LocalEcoRepository.kt` handles waste records, points, and favourites.
-- `EcoLocalCache.kt`, `LocalProfileStore.kt`, and `AppSettingsStore.kt` save local data with DataStore.
-- `domain/model` has the data types. `domain/usecase` has the rules for points and progress. `DummyEcoData.kt` has demo data.
+## A short defense script
 
-The camera photo is only a preview in the waste form. Firebase creates an account. Waste records and the demo profile stay on this device.
+1. EcoDala shows recycling places in Almaty. I open the list, choose a real place and go back.
+2. I search for a place. If there is no match, the app shows an empty list. If loading fails, I can try again.
+3. The screen sends a click to the ViewModel. The ViewModel holds the screen state. The repository reads data. Koin gives the repository to the ViewModel.
+4. I choose Walk, Bike or Car. The app asks before it sends an approximate start. It shows a route for that mode. The travel time can change.
+5. I take a photo and choose a material. I can say no to camera permission. When I turn the phone, the form keeps the material and photo.
+6. I sign in with Firebase. Firestore stores my entries under my user ID. Its rules let me read and change my own data.
+7. I save a preferred unit in Settings. A new form starts with that unit. I can change it for one submission.
 
-## Explain SIS6
+| Question | My short answer |
+|---|---|
+| What is a DTO? | It is the shape of the data from the server. The repository changes it into the shape the app uses. |
+| Where is the password stored? | Firebase handles the account. The app does not save the password. |
+| What happens on rotation? | Android makes the screen again. The ViewModel keeps its state. |
+| What does a listener do? | It tells the screen when data changes. |
+| What does one Koin single mean? | The app shares one instance of that object. |
 
-Open Map. Then open these files in Android Studio.
-
-1. `EcoDalaApplication.kt`. “This starts Koin and loads my two modules.”
-2. `di/NetworkModule.kt`. “This gives the app one OkHttp client, one Retrofit object, and one API.”
-3. `di/AppModule.kt`. “Koin gives the map a repository. The repository gets the API.”
-4. `MapViewModel.kt`. “The constructor gets the repository. The ViewModel asks it for points.”
-5. `MapScreen.kt`. “The screen gets its ViewModel with `koinViewModel()`.”
-
-`get()` asks Koin for an object. `single` means Koin gives back the same object. `factory` makes a new object when asked.
-
-## Show the two bonus tasks
-
-1. Open a point from the map. `RecyclingPointDetailsScreen.kt` passes its ID with `parametersOf(pointId)`. The details ViewModel uses that ID to find the point.
-2. Open `KoinGraphTest.kt`. The test calls `verify()` to check the rules in both modules.
-
-## Run the checks
-
-On Windows, run `gradlew.bat :app:assembleDebug :app:testDebugUnitTest`. In Android Studio, use Run to open the app. Check Map, point details, the waste form, and Profile → Sign Up.
+For a live change, choose a label or a form value. Show the result on the emulator and explain which file you changed.

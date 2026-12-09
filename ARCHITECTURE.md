@@ -1,58 +1,39 @@
-# Карта проекта EcoDala
+# Architecture
 
-Откройте app/src/main/java/com/ecodala. В проекте один модуль app.
+The app has one Android application module. Navigation Compose owns the back stack. A route obtains its ViewModel from Koin and collects state with the Android lifecycle. Screens render the state and pass actions back to their route.
 
-| Папка | Что здесь искать |
-| --- | --- |
-| MainActivity.kt | Запуск приложения, тема, инициализация локального состояния |
-| data/local | Сохранение профиля и истории на устройстве |
-| data/remote | Запрос Overpass и резервные точки Алматы |
-| data/dummy | Исходные демонстрационные данные |
-| data/repository | Реализации репозиториев, получение и преобразование данных |
-| domain/model | Модели и правила расчётов без Android и Compose |
-| domain/repository | Контракты доступа к данным |
-| domain/usecase | Операции бизнес-логики |
-| presentation/<раздел> | Screen, Route, ViewModel и состояние конкретного раздела |
-| core/navigation | Маршруты, граф переходов, пункты нижней навигации |
-| core/ui | Общие компоненты, тема, адаптивные размеры и визуальные настройки |
-| core/localization | Переводы |
-| core/settings | Настройки приложения |
-| core/logging | Логирование |
+## Follow a map request
 
-## Как найти нужный экран
+1. The map route opens its MapViewModel. The ViewModel enters the loading state.
+2. RecyclingPointsRepository defines the operation without a Retrofit dependency.
+3. OverpassRecyclingPointsRepository calls OverpassApi, maps tagged nodes and areas to RecyclingPoint, and remembers the last successful list for detail lookup.
+4. The ViewModel publishes the result. Search and material filters run on the loaded points. Retry makes a new request.
+5. Opening a point passes its OSM identifier through Navigation. RecyclingPointDetailsViewModel reads that identifier from SavedStateHandle. It loads the matching item and exposes a retry if loading fails.
 
-presentation/home — главная; map — карта и карточка пункта; submit — сдача отходов;
-leaderboard — рейтинг; profile — профиль, история, настройки и поддержка;
-achievements — достижения; challenges — задания; tree — дерево;
-waste_photo — съёмка фото в форме сдачи; splash — стартовый экран.
+## Accounts and services
 
-Внутри раздела:
-- XxxScreen.kt: Route связывает ViewModel с экраном, Screen отображает состояние и вызывает callbacks.
-- XxxViewModel.kt: состояние экрана, обработка действий и загрузка данных.
+FirebaseAuthRepository owns email/password login, registration, profile updates, password reset and sign-out. The SDK owns session persistence. Splash consults the Firebase account. EcoAnalytics records screen route names and account events without sending email or passwords.
 
-Не создавайте дополнительную папку presentation внутри каждого раздела.
-Общий компонент размещайте в core/ui/components, а компонент одного экрана оставляйте рядом с экраном.
+EcoDalaApplication starts Koin once per process and initializes app-scoped settings. The network module owns the public HTTP client, JSON parser and Retrofit. The app module registers repositories and screen ViewModels. The Firebase module constructs Firebase dependencies when the new Android client configuration is present.
 
-## Зависимости
+SubmissionRepository follows the Firebase UID, cancels the previous user's listener on account changes and maps snapshots to WasteSubmission. History handles loading, empty, content and error. Creation uses a server timestamp. Editing changes only the comment. Published rankings use an independent read-only document. NotificationInbox keeps received messages in private device storage, partitioned by account. The course matrix distinguishes compiled features from cloud and device checks.
 
-presentation → domain ← data
+## Local device data
 
-domain не импортирует data, Android или Compose.
-Иконки и цвета WasteType находятся в core/ui/model/WasteTypeVisuals.kt.
-Число завершённых заданий приходит в use case через PointsEconomyRepository.
-EcoDalaApplication запускает Koin. В di/NetworkModule.kt находятся OkHttpClient, Retrofit и OverpassApi. В di/AppModule.kt зарегистрированы репозитории, сценарии и ViewModel.
+FacilityNotesRepository stores notes in DataStore by Firebase UID. MapViewModel reads them on the reports layer. The app records the public facility coordinates and the user's selected issue and rating locally. The scanner returns the selected category and local photo path through Navigation Compose. RecyclingChallenges computes daily and weekly progress from submissions. FirestorePointsRepository and the tree use the same challenge reward calculation. Firebase Auth is the session source.
 
-Экран карты получает MapViewModel через koinViewModel(). MapViewModel принимает RecyclingPointsRepository, а Koin передаёт ему OverpassRecyclingPointsRepository с OverpassApi. Карта и детали используют один экземпляр этого репозитория. LocalEcoRepository отдельно хранит прогресс и избранное.
+## Trace one click through routing
 
-Пример для защиты: экран карты передаёт нажатия в `MapViewModel` и читает её `StateFlow`. При открытии карты ViewModel запрашивает точки Алматы. Retrofit получает JSON от Overpass, репозиторий превращает его в список точек. Если сеть недоступна, карта показывает сохранённые точки и кнопку «Повторить».
+A tap on the route button opens a dialog. Confirming shares one approximate starting point for the selected mode. The route forwards the event to MapViewModel. The ViewModel emits loading and calls StreetRouteRepository. The repository rounds the origin, selects the profile and calls StreetRouteApi. Retrofit and Moshi map the response to distance, estimated duration and coordinates. The ViewModel emits a result or failure. Compose draws the line after success. Retry repeats the action.
 
-Фото отображается в форме сдачи и хранится в памяти ViewModel. История заявок и избранное хранятся в DataStore. Форма поддержки демонстрационная, сообщения остаются в приложении.
+```mermaid
+flowchart LR
+    S[MapScreen] -->|Confirm route| V[MapViewModel]
+    V --> R[StreetRouteRepository]
+    R --> A[Retrofit and Moshi]
+    A -->|OSRM response| R
+    R -->|StreetRoute| V
+    V -->|StateFlow| S
+```
 
-## Тесты и проверка
-
-app/src/test/java/com/ecodala повторяет структуру production-кода.
-Общие средства тестирования находятся в core/testing.
-
-Команда: gradlew.bat :app:assembleDebug :app:testDebugUnitTest
-
-При добавлении функции: модель/контракт в domain → реализация в data → экран и ViewModel в presentation → маршрут в core/navigation.
+The map list renders loading, content, empty and error. The IDE previews use fixtures. The real list uses Overpass. The ViewModel owns route requests and filter state. The osmdroid layer renders the map and the cards show the selection.

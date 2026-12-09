@@ -1,3 +1,77 @@
 <resources>
     <string name="app_name">EcoDala</string>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <string name="capture_photo">Сделать фото</string>
+    <string name="manual_category">Сделайте фото и выберите категорию отходов вручную.</string>
+    <string name="remove_photo">Убрать фото</string>
+    <string name="edit_note">Изменить заметку</string>
+    <string name="delete_entry">Удалить запись</string>
+    <string name="cancel_action">Отмена</string>
+    <string name="save_action">Сохранить</string>
+    <string name="delete_question">Удалить эту запись о переработке?</string>
+    <string name="no_entries">Записей о переработке нет</string>
+    <string name="notification_permission_denied">Уведомления отключены. Их можно разрешить в настройках.</string>
+    <string name="recycling_list">Пункты переработки</string>
+    <string name="no_points">Подходящих пунктов нет</string>
+    <string name="support_no_contact">Подтверждённых контактов поддержки пока нет.</string>
+    <string name="share_request">Поделиться черновиком</string>
+    <string name="support_draft_help">Напишите сообщение и выберите получателя в меню отправки.</string>
+    <string name="rank_empty">Опубликованных результатов пока нет.</string>
+    <string name="rank_error">Не удалось загрузить рейтинг.</string>
+    <string name="rank_loading">Загрузка…</string>
+    <string name="rank_retry">Повторить</string>
+    <string name="note_save">Сохранить на устройстве</string>
+    <string name="note_saved">Сохранено на устройстве</string>
+    <string name="note_failed">Не удалось сохранить или открыть заметку.</string>
+    <string name="note_photo_hint">Откройте сохранённую заметку, чтобы прикрепить фото.</string>
+    <string name="note_actions">Личные заметки</string>
+    <string name="verify_email_title">Подтвердите почту</string>
+    <string name="verify_email_link">Откройте ссылку подтверждения, если она уже пришла. Здесь можно запросить новую.</string>
+    <string name="verify_email_later">Вы можете продолжить и подтвердить адрес позже.</string>
+    <string name="verify_email_continue">Перейти в EcoDala</string>
+    <string name="verify_email_login">Вернуться ко входу</string>
+    <string name="route_consent_title">Построить маршрут?</string>
+    <string name="route_consent_body">EcoDala передаст приблизительное местоположение и координаты пункта сервису маршрутизации OpenStreetMap. Сервис может сохранить запрос в журнале.</string>
+    <string name="route_continue">Построить маршрут</string>
+    <string name="route_loading">Построение маршрута…</string>
+    <string name="route_unavailable">Маршрут недоступен. Нажмите кнопку маршрута, чтобы повторить запрос.</string>
+    <string name="route_unsupported">Для этого вида транспорта маршруты недоступны.</string>
+    <string name="route_estimate">Маршрут OpenStreetMap · время приблизительное</string>
+    <string name="route_time">Примерное время</string>
+    <string name="route_walk">Пешком</string>
+    <string name="route_bike">Велосипед</string>
+    <string name="route_scooter">Самокат</string>
+    <string name="route_moto">Мотоцикл</string>
+    <string name="route_car">Автомобиль</string>
+    <string name="route_taxi">Такси</string>
+    <string name="route_bus">Автобус</string>
+    <string name="verify_email_resend">Отправить ссылку повторно</string>
+    <string name="verify_email_sent">Проверьте почту и откройте ссылку подтверждения.</string>
+    <string name="verify_email_failed">Не удалось отправить ссылку. Повторите попытку.</string>
+    <string name="navigate_back">Назад</string>
+    <string name="recycling_search_hint">Выберите другой тип отходов или измените запрос</string>
 </resources>

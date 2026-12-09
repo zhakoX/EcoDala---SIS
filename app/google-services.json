@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "523457555474",
-    "project_id": "ecodala-9a034",
-    "storage_bucket": "ecodala-9a034.firebasestorage.app"
+    "project_number": "85048264045",
+    "project_id": "ecodala-70d79",
+    "storage_bucket": "ecodala-70d79.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:523457555474:android:6c44b578f000f0e6a67ccb",
+        "mobilesdk_app_id": "1:85048264045:android:02271510b98a51952e8664",
         "android_client_info": {
           "package_name": "com.ecodala"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyANmxskjD1z2hVqjxdu19j4PEr-AYYAGs0"
+          "current_key": "AIzaSyB7pZw_cYHylBl7JOhLvkts2E9HSAtIy3Y"
         }
       ],
       "services": {

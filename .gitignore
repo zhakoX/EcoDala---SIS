@@ -15,6 +15,11 @@ captures/
 .externalNativeBuild/
 .cxx/
 keystore.properties
+*.jks
+*.keystore
+*.p12
+firebase-adminsdk-*.json
+*-firebase-adminsdk-*.json
 
-.sis4-backup/
-kotlin-warnings.log
+# University course materials
+#/task/
