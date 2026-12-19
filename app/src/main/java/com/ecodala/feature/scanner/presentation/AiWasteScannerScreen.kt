@@ -1,9 +1,5 @@
 package com.ecodala.feature.scanner.presentation
 
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -45,12 +42,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.domain.model.RecyclingPoint
 import com.ecodala.core.domain.model.WasteType
@@ -89,31 +84,8 @@ fun AiWasteScannerScreen(
     onConfirm: (String, WasteType) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     var showCamera by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasCameraPermission = granted
-        if (granted) {
-            showCamera = true
-        } else {
-            onScanClick(null)
-        }
-    }
-    fun openCameraScanner() {
-        if (hasCameraPermission) {
-            showCamera = true
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
-    }
+    val openCameraScanner = com.ecodala.core.ui.components.cameraRequest { showCamera = true }
 
     Surface(
         modifier = modifier.fillMaxSize(),
@@ -123,12 +95,13 @@ fun AiWasteScannerScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(horizontal = 20.dp)
         ) {
             ScannerTopBar(onBackClick = onBackClick)
             Spacer(modifier = Modifier.height(18.dp))
             ScannerHeroCard(
-                onScanClick = ::openCameraScanner
+                onScanClick = openCameraScanner
             )
             if (uiState.cameraError) com.ecodala.core.ui.components.EcoFormError(LocalEcoStrings.current.cameraCaptureFailed)
             if (showCamera) {

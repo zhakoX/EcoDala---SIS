@@ -2,10 +2,6 @@ package com.ecodala.feature.map.presentation
 
 import com.ecodala.core.ui.theme.EcoTypeScale
 import com.ecodala.core.ui.theme.EcoPalette
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,10 +54,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import org.koin.compose.koinInject
 import com.ecodala.core.domain.model.EcoReport
 import com.ecodala.core.domain.model.EcoReportIssueType
@@ -116,28 +110,9 @@ fun EcoReportDetailsScreen(
     saving: Boolean = false
 ) {
     var selectedIssue by remember { mutableStateOf<EcoReportIssueType?>(null) }
-    var showPhotoCapture by remember { mutableStateOf(false) }
+    var showPhotoCapture by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val strings = LocalEcoStrings.current
-    val context = LocalContext.current
-    var hasCameraPermission by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                PackageManager.PERMISSION_GRANTED
-        )
-    }
-    val cameraPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        hasCameraPermission = granted
-        showPhotoCapture = granted
-    }
-    fun openPhotoCapture() {
-        if (hasCameraPermission) {
-            showPhotoCapture = true
-        } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
-    }
+    val openPhotoCapture = com.ecodala.core.ui.components.cameraRequest { showPhotoCapture = true }
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
@@ -198,7 +173,7 @@ fun EcoReportDetailsScreen(
                     }
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
-                        onClick = ::openPhotoCapture,
+                        onClick = openPhotoCapture,
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(containerColor = EcoGreen),
                         shape = RoundedCornerShape(12.dp)

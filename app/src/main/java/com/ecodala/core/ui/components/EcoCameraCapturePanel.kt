@@ -118,11 +118,12 @@ fun EcoCameraCapturePanel(
             )
             Icon(
                 imageVector = Icons.Filled.Close,
-                contentDescription = null,
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.camera_close),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .size(24.dp)
+                    .size(48.dp)
                     .clickable(onClick = onCloseClick)
+                    .padding(12.dp)
             )
         }
 
