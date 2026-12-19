@@ -49,3 +49,15 @@ class SocialLoginUseCase(private val repository: AuthRepository) {
 class LogoutUseCase(private val repository: AuthRepository) {
     suspend operator fun invoke() = repository.logout()
 }
+
+class ResetPasswordUseCase(private val repository: AuthRepository) {
+    suspend operator fun invoke(email: String) = repository.resetPassword(email)
+}
+
+class ResendVerificationUseCase(private val repository: AuthRepository) {
+    suspend operator fun invoke() = repository.resendVerification()
+}
+
+class UpdateProfileUseCase(private val repository: AuthRepository) {
+    suspend operator fun invoke(name: String, email: String) = repository.updateProfile(name, email)
+}
