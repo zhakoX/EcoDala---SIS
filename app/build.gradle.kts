@@ -1,4 +1,5 @@
 plugins {
+    alias(libs.plugins.ksp)
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.kotlinAndroid)
     alias(libs.plugins.kotlinCompose)
@@ -96,6 +97,9 @@ kotlin {
 }
 
 dependencies {
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     coreLibraryDesugaring(libs.desugarJdkLibs)
     implementation(platform(libs.firebaseBom))
     implementation(libs.firebaseAuth)
