@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,8 +38,8 @@ fun EcoErrorState(
     message: String,
     onRetryClick: () -> Unit,
     modifier: Modifier = Modifier,
-    title: String = "Connection issue",
-    retryLabel: String = "Retry"
+    title: String = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_issue),
+    retryLabel: String = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_retry)
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -144,5 +145,23 @@ fun EcoInlineLoading(
             fontWeight = FontWeight.Medium,
             lineHeight = 18.sp
         )
+    }
+}
+
+@Composable
+fun DataStatus(loading: Boolean, error: String?, empty: Boolean, retry: () -> Unit) {
+    if (!loading && error == null && !empty) return
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxWidth().statusBarsPadding().padding(12.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            loading -> androidx.compose.material3.CircularProgressIndicator()
+            error != null -> EcoErrorState(
+                message = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_failed),
+                onRetryClick = retry
+            )
+            empty -> Text(androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_empty))
+        }
     }
 }

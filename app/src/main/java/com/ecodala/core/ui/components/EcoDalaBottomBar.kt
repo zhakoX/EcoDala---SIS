@@ -71,7 +71,7 @@ fun EcoDalaBottomBar(
                 }
                 val isSelected = currentRoute == destination.route
                 val isSubmit = destination.label == "Submit"
-                val contentColor = if (isSelected || isSubmit) EcoGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                val contentColor = if (isSelected || isSubmit) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
 
                 Column(
                     modifier = Modifier
