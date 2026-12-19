@@ -1,37 +1,31 @@
 package com.ecodala.core.data.repository
 
 import com.ecodala.core.data.remote.StreetRouteApi
+import com.ecodala.core.domain.model.RouteCoordinate
+import com.ecodala.core.domain.model.RouteProfile
+import com.ecodala.core.domain.model.StreetRoute
+import com.ecodala.core.domain.repository.StreetRouteRepository
 import java.io.IOException
 import kotlin.math.round
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class RouteProfile(val service: String, val profile: String) {
-    Car("car", "driving"),
-    Bike("bike", "bike"),
-    Foot("foot", "foot")
-}
-
-data class RouteCoordinate(val latitude: Double, val longitude: Double)
-data class StreetRoute(val points: List<RouteCoordinate>, val distanceMeters: Double, val durationSeconds: Double)
-
-class StreetRouteRepository(private val api: StreetRouteApi) {
+class OsrmStreetRouteRepository(private val api: StreetRouteApi) : StreetRouteRepository {
     private val requests = Mutex()
     private var lastRequestNanos: Long? = null
 
-    suspend fun load(origin: RouteCoordinate, destination: RouteCoordinate, profile: RouteProfile): StreetRoute =
+    override suspend fun load(origin: RouteCoordinate, destination: RouteCoordinate, profile: RouteProfile): StreetRoute =
         requests.withLock {
             lastRequestNanos?.let { last ->
                 val elapsed = (System.nanoTime() - last) / 1_000_000L
                 delay((1000L - elapsed).coerceAtLeast(0L))
             }
-            // The public service receives an approximate origin and a public destination.
             val latitude = round(origin.latitude * 1000) / 1000
             val longitude = round(origin.longitude * 1000) / 1000
             lastRequestNanos = System.nanoTime()
             val result = api.route(profile.service, profile.profile,
-                "$longitude,$latitude;${destination.longitude},${destination.latitude}")
+                "${longitude},${latitude};${destination.longitude},${destination.latitude}")
             val route = result.routes.firstOrNull()?.takeIf { result.code == "Ok" }
                 ?: throw IOException("No street route available.")
             val points = route.geometry.coordinates.mapNotNull { pair ->

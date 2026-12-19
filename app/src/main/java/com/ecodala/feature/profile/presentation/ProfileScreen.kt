@@ -83,11 +83,10 @@ fun ProfileRoute(
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel()
 ) {
-    val user by viewModel.user.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     ProfileScreen(
-        user = user,
+        user = uiState.user,
         uiState = uiState,
         onBackClick = onBackClick,
         onAchievementsClick = onAchievementsClick,

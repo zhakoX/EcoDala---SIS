@@ -3,13 +3,14 @@ package com.ecodala.core.data.repository
 import com.ecodala.core.data.remote.OverpassApi
 import com.ecodala.core.data.remote.OverpassElement
 import com.ecodala.core.domain.model.*
+import com.ecodala.core.domain.repository.FacilitiesRepository
 import java.io.IOException
 
-class FacilitiesRepository(private val api: OverpassApi) {
+class OverpassFacilitiesRepository(private val api: OverpassApi) : FacilitiesRepository {
     private var toilets = emptyList<Biotoilet>()
     private var water = emptyList<WaterStation>()
 
-    suspend fun toilets(): List<Biotoilet> = load("toilets").mapNotNull { e ->
+    override suspend fun toilets(): List<Biotoilet> = load("toilets").mapNotNull { e ->
         val lat = e.lat ?: e.center?.lat ?: return@mapNotNull null
         val lon = e.lon ?: e.center?.lon ?: return@mapNotNull null
         val tags = e.tags.orEmpty()
@@ -21,7 +22,7 @@ class FacilitiesRepository(private val api: OverpassApi) {
             cleanlinessRating = 0.0, reviews = emptyList())
     }.also { toilets = it }
 
-    suspend fun waterStations(): List<WaterStation> = load("drinking_water").mapNotNull { e ->
+    override suspend fun waterStations(): List<WaterStation> = load("drinking_water").mapNotNull { e ->
         val lat = e.lat ?: e.center?.lat ?: return@mapNotNull null
         val lon = e.lon ?: e.center?.lon ?: return@mapNotNull null
         val tags = e.tags.orEmpty()
@@ -31,8 +32,8 @@ class FacilitiesRepository(private val api: OverpassApi) {
             status = WaterStationStatus.Unknown, rating = 0.0, reviews = emptyList())
     }.also { water = it }
 
-    suspend fun toilet(id: String) = toilets.firstOrNull { it.id == id } ?: toilets().firstOrNull { it.id == id }
-    suspend fun waterStation(id: String) = water.firstOrNull { it.id == id } ?: waterStations().firstOrNull { it.id == id }
+    override suspend fun toilet(id: String) = toilets.firstOrNull { it.id == id } ?: toilets().firstOrNull { it.id == id }
+    override suspend fun waterStation(id: String) = water.firstOrNull { it.id == id } ?: waterStations().firstOrNull { it.id == id }
 
     private suspend fun load(amenity: String): List<OverpassElement> {
         val query = """[out:json][timeout:20];nwr["amenity"="$amenity"](43.12,76.75,43.38,77.10);out center;"""

@@ -2,8 +2,8 @@ package com.ecodala.feature.profile.presentation
 
 import com.ecodala.core.ui.theme.EcoTypeScale
 import com.ecodala.core.ui.theme.EcoPalette
-import com.ecodala.core.notifications.EcoNotification
-import com.ecodala.core.notifications.NotificationType
+import com.ecodala.core.domain.model.EcoNotification
+import com.ecodala.core.domain.model.NotificationType
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,10 +60,16 @@ fun NotificationsRoute(
     modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = koinViewModel()
 ) {
-    val notifications by viewModel.notifications.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    if (uiState.loading || uiState.failed || uiState.notifications.isEmpty()) {
+        com.ecodala.core.ui.components.DataStatus(
+            uiState.loading, if (uiState.failed) "Error" else null, true, viewModel::retry
+        )
+        return
+    }
     NotificationsScreen(
-        notifications = notifications,
+        notifications = uiState.notifications,
         onBackClick = onBackClick,
         onMarkAllReadClick = viewModel::markAllAsRead,
         onNotificationClick = viewModel::toggleRead,

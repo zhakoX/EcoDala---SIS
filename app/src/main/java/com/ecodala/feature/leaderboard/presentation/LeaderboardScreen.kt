@@ -1,4 +1,4 @@
-﻿package com.ecodala.feature.leaderboard.presentation
+package com.ecodala.feature.leaderboard.presentation
 
 import com.ecodala.core.ui.theme.EcoPalette
 import com.ecodala.core.ui.theme.EcoTypeScale
@@ -55,7 +55,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.data.dummy.DummyEcoData
-import com.ecodala.core.data.repository.FacultyLeaderboardEntry
+import com.ecodala.core.domain.model.FacultyLeaderboardEntry
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
 import com.ecodala.core.domain.model.LeaderboardEntry

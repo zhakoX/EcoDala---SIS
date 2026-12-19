@@ -53,10 +53,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.ui.adaptive.isCompactHeight
 import com.ecodala.core.ui.theme.EcoDalaTheme
 import kotlinx.coroutines.delay
+
+@Composable
+fun SplashRoute(
+    onFinished: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SplashViewModel = koinViewModel()
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    SplashScreen(modifier = modifier) {
+        if (uiState.isReady) onFinished(uiState.nextRoute)
+    }
+}
 
 @Composable
 fun SplashScreen(

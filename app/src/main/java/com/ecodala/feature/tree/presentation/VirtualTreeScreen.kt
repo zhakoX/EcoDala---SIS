@@ -77,14 +77,21 @@ fun VirtualTreeRoute(
     modifier: Modifier = Modifier,
     viewModel: VirtualTreeViewModel = koinViewModel()
 ) {
-    val tree by viewModel.tree.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    VirtualTreeScreen(
-        tree = tree,
-        onBackClick = onBackClick,
-        onPreviewLevelSelected = viewModel::previewLevel,
-        modifier = modifier
-    )
+    androidx.compose.foundation.layout.Column(modifier) {
+        com.ecodala.core.ui.components.DataStatus(
+            uiState.isLoading, uiState.errorMessage, uiState.empty, viewModel::refresh
+        )
+        if (!uiState.isLoading && uiState.errorMessage == null) {
+            VirtualTreeScreen(
+                tree = uiState.tree,
+                onBackClick = onBackClick,
+                onPreviewLevelSelected = viewModel::previewLevel,
+                modifier = androidx.compose.ui.Modifier.weight(1f)
+            )
+        }
+    }
 }
 
 @Composable

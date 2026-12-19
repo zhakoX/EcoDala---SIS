@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.localization.LocalEcoStrings
-import com.ecodala.core.settings.AppSettingsStore
 import com.ecodala.core.ui.adaptive.horizontalScreenPadding
 import com.ecodala.core.ui.adaptive.isCompactHeight
 import com.ecodala.core.ui.adaptive.isExtraCompactHeight
@@ -81,24 +80,28 @@ fun HomeRoute(
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
 
-    HomeScreen(
-        uiState = uiState,
-        selectedLanguageTag = settings.appLanguageTag,
-        onMapClick = onMapClick,
-        onSubmitClick = onSubmitClick,
-        onChallengesClick = onChallengesClick,
-        onLeaderboardClick = onLeaderboardClick,
-        onNotificationsClick = onNotificationsClick,
-        onRatingClick = onLeaderboardClick,
-        onTreeClick = onTreeClick,
-        onAchievementsClick = onAchievementsClick,
-        onLanguageSelected = { languageTag ->
-            AppSettingsStore.update { it.copy(appLanguageTag = languageTag) }
-        },
-        modifier = modifier
-    )
+    androidx.compose.foundation.layout.Column(modifier) {
+        com.ecodala.core.ui.components.DataStatus(
+            uiState.isLoading, uiState.errorMessage, uiState.ecoPoints == 0 && uiState.achievements.isEmpty(), viewModel::loadPointsEconomy
+        )
+        if (!uiState.isLoading && uiState.errorMessage == null) {
+            HomeScreen(
+                uiState = uiState,
+                selectedLanguageTag = uiState.selectedLanguageTag,
+                onMapClick = onMapClick,
+                onSubmitClick = onSubmitClick,
+                onChallengesClick = onChallengesClick,
+                onLeaderboardClick = onLeaderboardClick,
+                onNotificationsClick = onNotificationsClick,
+                onRatingClick = onLeaderboardClick,
+                onTreeClick = onTreeClick,
+                onAchievementsClick = onAchievementsClick,
+                onLanguageSelected = viewModel::setAppLanguage,
+                modifier = androidx.compose.ui.Modifier.weight(1f)
+            )
+        }
+    }
 }
 
 @Composable

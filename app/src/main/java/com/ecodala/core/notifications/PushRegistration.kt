@@ -1,6 +1,6 @@
 package com.ecodala.core.notifications
 
-import com.ecodala.core.settings.AppSettingsStore
+import com.ecodala.core.domain.repository.SettingsRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 
-class PushRegistration(private val auth: FirebaseAuth, private val db: FirebaseFirestore, private val messaging: FirebaseMessaging) {
+class PushRegistration(private val auth: FirebaseAuth, private val db: FirebaseFirestore, private val messaging: FirebaseMessaging, private val settings: SettingsRepository) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val operations = Mutex()
     private var generation = 0L
@@ -45,7 +45,7 @@ class PushRegistration(private val auth: FirebaseAuth, private val db: FirebaseF
 
     private fun canStore(uid: String, requestGeneration: Long): Boolean =
         generation == requestGeneration && auth.currentUser?.uid == uid &&
-            AppSettingsStore.settings.value.pushNotificationsEnabled
+            settings.settings.value.pushNotificationsEnabled
 
     suspend fun unregister() {
         generation++

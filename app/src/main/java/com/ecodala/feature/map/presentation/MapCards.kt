@@ -70,8 +70,8 @@ import kotlin.math.roundToInt
 import org.osmdroid.util.GeoPoint
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
-import com.ecodala.core.data.repository.RouteProfile
-import com.ecodala.core.data.repository.StreetRoute
+import com.ecodala.core.domain.model.RouteProfile
+import com.ecodala.core.domain.model.StreetRoute
 
 @Composable
 internal fun RecyclingPointPreviewCard(

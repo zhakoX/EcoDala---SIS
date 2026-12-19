@@ -3,6 +3,7 @@ package com.ecodala.core.data.repository
 import com.ecodala.core.domain.model.EcoRatingCalculator
 import com.ecodala.core.domain.model.WasteSubmission
 import com.ecodala.core.domain.model.WasteType
+import com.ecodala.core.domain.repository.SubmissionRepository
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentId
@@ -31,17 +32,17 @@ data class SubmissionDocument(
     var createdAt: Timestamp? = null
 )
 
-class SubmissionRepository(private val auth: FirebaseAuth, private val db: FirebaseFirestore) {
+class FirestoreSubmissionRepository(private val auth: FirebaseAuth, private val db: FirebaseFirestore) : SubmissionRepository {
     private fun collection(uid: String) = db.collection("users").document(uid).collection("submissions")
     private fun currentUid() = checkNotNull(auth.currentUser?.uid) { "Sign in to access recycling history." }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun observe(): Flow<List<WasteSubmission>> = callbackFlow<String?> {
+    override fun observe(): Flow<List<WasteSubmission>> = callbackFlow<String?> {
         val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser?.uid) }
         auth.addAuthStateListener(listener)
         awaitClose { auth.removeAuthStateListener(listener) }
     }.distinctUntilChanged().flatMapLatest { uid ->
-        if (uid == null) flowOf(emptyList()) else collection(uid)
+        if (uid == null) kotlinx.coroutines.flow.flow { throw IllegalStateException("No session") } else collection(uid)
             .orderBy("createdAt", Query.Direction.DESCENDING).snapshots().map { snapshot ->
                 snapshot.toObjects(SubmissionDocument::class.java).map { entry ->
                     val type = WasteType.valueOf(entry.type)
@@ -52,7 +53,7 @@ class SubmissionRepository(private val auth: FirebaseAuth, private val db: Fireb
             }
     }
 
-    suspend fun add(type: WasteType, quantity: Int, unit: String, comment: String): String {
+    override suspend fun add(type: WasteType, quantity: Int, unit: String, comment: String): String {
         require(quantity in 1..100000 && unit in setOf("kg", "pcs", "bag") && comment.length <= 1000)
         val document = collection(currentUid()).document()
         document.set(mapOf("type" to type.name, "quantity" to quantity,
@@ -60,12 +61,12 @@ class SubmissionRepository(private val auth: FirebaseAuth, private val db: Fireb
         return document.id
     }
 
-    suspend fun editComment(id: String, comment: String) {
+    override suspend fun editComment(id: String, comment: String) {
         require(comment.length <= 1000)
         collection(currentUid()).document(id).update("comment", comment).await()
     }
 
-    suspend fun delete(id: String) {
+    override suspend fun delete(id: String) {
         collection(currentUid()).document(id).delete().await()
     }
 }

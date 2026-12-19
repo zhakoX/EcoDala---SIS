@@ -64,13 +64,20 @@ fun AchievementsRoute(
     modifier: Modifier = Modifier,
     viewModel: AchievementsViewModel = koinViewModel()
 ) {
-    val achievements by viewModel.achievements.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    AchievementsScreen(
-        achievements = achievements,
-        onBackClick = onBackClick,
-        modifier = modifier
-    )
+    androidx.compose.foundation.layout.Column(modifier) {
+        com.ecodala.core.ui.components.DataStatus(
+            uiState.isLoading, uiState.errorMessage, uiState.achievements.isEmpty(), viewModel::retry
+        )
+        if (!uiState.isLoading && uiState.errorMessage == null) {
+            AchievementsScreen(
+                achievements = uiState.achievements,
+                onBackClick = onBackClick,
+                modifier = androidx.compose.ui.Modifier.weight(1f)
+            )
+        }
+    }
 }
 
 @Composable

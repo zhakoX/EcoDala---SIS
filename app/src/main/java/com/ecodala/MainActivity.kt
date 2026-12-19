@@ -14,17 +14,19 @@ import androidx.core.view.WindowCompat
 import com.ecodala.core.logging.AppLogger
 import com.ecodala.core.localization.EcoLocalization
 import com.ecodala.core.navigation.EcoDalaApp
-import com.ecodala.core.settings.AppSettingsStore
+import com.ecodala.core.domain.repository.SettingsRepository
+import org.koin.android.ext.android.inject
 import com.ecodala.core.ui.theme.EcoDalaTheme
 
 class MainActivity : ComponentActivity() {
+    private val settingsRepository: SettingsRepository by inject()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AppLogger.d("MainActivity onCreate")
         enableEdgeToEdge()
 
         setContent {
-            val settings by AppSettingsStore.settings.collectAsStateWithLifecycle()
+            val settings by settingsRepository.settings.collectAsStateWithLifecycle()
 
             LaunchedEffect(settings.appLanguageTag) {
                 AppCompatDelegate.setApplicationLocales(

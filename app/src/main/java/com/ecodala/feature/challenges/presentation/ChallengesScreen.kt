@@ -70,13 +70,20 @@ fun ChallengesRoute(
     modifier: Modifier = Modifier,
     viewModel: ChallengesViewModel = koinViewModel()
 ) {
-    val challenges by viewModel.challenges.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    ChallengesScreen(
-        challenges = challenges,
-        onBackClick = onBackClick,
-        modifier = modifier
-    )
+    androidx.compose.foundation.layout.Column(modifier) {
+        com.ecodala.core.ui.components.DataStatus(
+            uiState.isLoading, uiState.errorMessage, uiState.challenges.isEmpty(), viewModel::retry
+        )
+        if (!uiState.isLoading && uiState.errorMessage == null) {
+            ChallengesScreen(
+                challenges = uiState.challenges,
+                onBackClick = onBackClick,
+                modifier = androidx.compose.ui.Modifier.weight(1f)
+            )
+        }
+    }
 }
 
 @Composable

@@ -12,7 +12,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.ecodala.MainActivity
 import com.ecodala.R
-import com.ecodala.core.settings.AppSettingsStore
+import com.ecodala.core.domain.model.EcoNotification
+import com.ecodala.core.domain.model.NotificationType
+import com.ecodala.core.domain.repository.NotificationRepository
+import com.ecodala.core.domain.repository.SettingsRepository
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -22,7 +25,8 @@ class EcoMessagingService : FirebaseMessagingService() {
     private val registration: PushRegistration by inject()
     private val auth: FirebaseAuth by inject()
 
-    private val inbox: NotificationInbox by inject()
+    private val inbox: NotificationRepository by inject()
+    private val settings: SettingsRepository by inject()
 
     override fun onNewToken(token: String) {
         registration.sync()
@@ -30,7 +34,7 @@ class EcoMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         val uid = auth.currentUser?.uid ?: return
-        if (message.data["uid"]?.let { it != uid } == true || !AppSettingsStore.settings.value.pushNotificationsEnabled) return
+        if (message.data["uid"]?.let { it != uid } == true || !settings.settings.value.pushNotificationsEnabled) return
         val title = message.notification?.title ?: message.data["title"] ?: "EcoDala"
         val body = message.notification?.body ?: message.data["body"].orEmpty()
         val id = message.messageId ?: java.util.UUID.randomUUID().toString()

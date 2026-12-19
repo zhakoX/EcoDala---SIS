@@ -3,14 +3,14 @@ package com.ecodala.feature.map.presentation
 import com.ecodala.core.domain.repository.RecyclingPointsRepository
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
-import com.ecodala.core.data.repository.RouteCoordinate
-import com.ecodala.core.data.repository.RouteProfile
-import com.ecodala.core.data.repository.StreetRoute
-import com.ecodala.core.data.repository.StreetRouteRepository
+import com.ecodala.core.domain.model.RouteCoordinate
+import com.ecodala.core.domain.model.RouteProfile
+import com.ecodala.core.domain.model.StreetRoute
+import com.ecodala.core.domain.repository.StreetRouteRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.asStateFlow
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.FacilityNotesRepository
+import com.ecodala.core.domain.repository.FacilityNotesRepository
 import com.ecodala.core.domain.model.Biotoilet
 import com.ecodala.core.domain.model.BiotoiletStatus
 import com.ecodala.core.domain.model.BiotoiletType
@@ -44,7 +44,8 @@ data class MapUiState(
     val routeDestination: RecyclingPoint? = null,
     val biotoiletFilter: BiotoiletFilter = BiotoiletFilter(),
     val waterStationFilter: WaterStationFilter = WaterStationFilter(),
-    val ecoReportFilter: EcoReportFilter = EcoReportFilter()
+    val ecoReportFilter: EcoReportFilter = EcoReportFilter(),
+    val streetRouteState: StreetRouteUiState = StreetRouteUiState()
 ) {
     val filteredPoints: List<RecyclingPoint>
         get() {
@@ -168,15 +169,13 @@ data class StreetRouteUiState(
 
 class MapViewModel(
     private val notes: FacilityNotesRepository,
-    private val facilities: com.ecodala.core.data.repository.FacilitiesRepository,
+    private val facilities: com.ecodala.core.domain.repository.FacilitiesRepository,
     private val pointsRepository: RecyclingPointsRepository,
     private val routing: StreetRouteRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
-    private val routeState = MutableStateFlow(StreetRouteUiState())
-    val streetRoute = routeState.asStateFlow()
     private var routingJob: Job? = null
 
     private var refreshJob: kotlinx.coroutines.Job? = null
@@ -220,18 +219,18 @@ class MapViewModel(
     }
 
     fun requestStreetRoute(origin: RouteCoordinate, point: RecyclingPoint, profile: RouteProfile) {
-        val current = routeState.value
+        val current = _uiState.value.streetRouteState
         if (current.loading && current.pointId == point.id && current.profile == profile) return
         routingJob?.cancel()
-        routeState.value = StreetRouteUiState(point.id, profile, loading = true)
+        _uiState.update { it.copy(streetRouteState = StreetRouteUiState(point.id, profile, loading = true)) }
         routingJob = viewModelScope.launch {
             try {
                 val route = routing.load(origin, RouteCoordinate(point.latitude, point.longitude), profile)
-                routeState.value = StreetRouteUiState(point.id, profile, route)
+                _uiState.update { it.copy(streetRouteState = StreetRouteUiState(point.id, profile, route)) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                routeState.value = StreetRouteUiState(point.id, profile, failed = true)
+                _uiState.update { it.copy(streetRouteState = StreetRouteUiState(point.id, profile, failed = true)) }
             }
         }
     }

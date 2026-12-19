@@ -2,10 +2,10 @@ package com.ecodala.feature.submit.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.SubmissionRepository
+import com.ecodala.core.domain.repository.SubmissionRepository
 import com.ecodala.core.domain.model.EcoRatingCalculator
 import com.ecodala.core.domain.model.WasteType
-import com.ecodala.core.settings.AppSettingsStore
+import com.ecodala.core.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,16 +24,29 @@ data class SubmitWasteUiState(
 )
 
 class SubmitWasteViewModel(
-    private val repository: SubmissionRepository
+    private val repository: SubmissionRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SubmitWasteUiState())
     val uiState: StateFlow<SubmitWasteUiState> = _uiState.asStateFlow()
+    private var preferredUnit = "kg"
     private var unitOverridden = false
+
+    fun dirty(state: SubmitWasteUiState) =
+        state.quantity != 5 || state.wasteType != WasteType.Plastic || state.comment.isNotEmpty() ||
+            state.photoPath != null || state.unit != preferredUnit
+
+    fun resetDraft() {
+        unitOverridden = false
+        _uiState.value = SubmitWasteUiState()
+        updateUnit(preferredUnit)
+    }
 
     init {
         viewModelScope.launch {
-            AppSettingsStore.settings.collect { settings ->
-                if (!unitOverridden) updateUnit(settings.preferredUnit)
+            settingsRepository.settings.collect { settings ->
+                preferredUnit = settings.preferredUnit
+                if (!unitOverridden) updateUnit(preferredUnit)
             }
         }
     }
@@ -102,7 +115,7 @@ class SubmitWasteViewModel(
         viewModelScope.launch {
             try {
                 repository.add(state.wasteType, state.quantity, state.unit, state.comment.trim())
-                _uiState.update { it.copy(isSubmitting = false) }
+                resetDraft()
                 onSuccess()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled

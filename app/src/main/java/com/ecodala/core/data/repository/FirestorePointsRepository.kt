@@ -4,6 +4,7 @@ import com.ecodala.core.domain.model.RecyclingChallenges
 import com.ecodala.core.domain.model.PointsEvent
 import com.ecodala.core.domain.model.PointsSource
 import com.ecodala.core.domain.model.WasteSubmission
+import com.ecodala.core.domain.repository.SubmissionRepository
 import com.ecodala.core.domain.repository.PointsEconomyRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first

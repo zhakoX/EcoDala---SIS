@@ -1,6 +1,7 @@
 package com.ecodala.core.settings
 
 import android.content.Context
+import com.ecodala.core.domain.model.AppSettings
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -13,14 +14,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
-
-data class AppSettings(
-    val pushNotificationsEnabled: Boolean = true,
-    val locationEnabled: Boolean = true,
-    val darkModeEnabled: Boolean = false,
-    val preferredUnit: String = "kg",
-    val appLanguageTag: String = "en"
-)
 
 private val Context.appSettingsDataStore by preferencesDataStore(name = "app_settings")
 

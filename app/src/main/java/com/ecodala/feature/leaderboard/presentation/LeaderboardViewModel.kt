@@ -2,8 +2,8 @@ package com.ecodala.feature.leaderboard.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.Rankings
-import com.ecodala.core.data.repository.RankingsRepository
+import com.ecodala.core.domain.model.Rankings
+import com.ecodala.core.domain.repository.RankingsRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow

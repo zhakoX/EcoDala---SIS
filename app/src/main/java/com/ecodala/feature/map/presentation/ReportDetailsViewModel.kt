@@ -3,7 +3,7 @@ package com.ecodala.feature.map.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.FacilityNotesRepository
+import com.ecodala.core.domain.repository.FacilityNotesRepository
 import com.ecodala.core.domain.model.EcoReport
 import com.ecodala.core.domain.model.EcoReportComment
 import com.ecodala.core.domain.model.EcoReportStatus

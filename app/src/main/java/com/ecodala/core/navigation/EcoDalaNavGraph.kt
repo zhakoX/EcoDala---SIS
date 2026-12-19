@@ -17,7 +17,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.ecodala.core.domain.repository.AuthRepository
 import org.koin.compose.koinInject
 import com.ecodala.core.ui.components.EcoDalaBottomBar
 import com.ecodala.feature.achievements.presentation.AchievementsRoute
@@ -39,7 +38,7 @@ import com.ecodala.feature.profile.presentation.RecyclingHistoryRoute
 import com.ecodala.feature.profile.presentation.SettingsRoute
 import com.ecodala.feature.profile.presentation.SupportRoute
 import com.ecodala.feature.scanner.presentation.AiWasteScannerRoute
-import com.ecodala.feature.splash.presentation.SplashScreen
+import com.ecodala.feature.splash.presentation.SplashRoute
 import com.ecodala.feature.submit.presentation.SubmitWasteRoute
 import com.ecodala.feature.tree.presentation.VirtualTreeRoute
 
@@ -78,14 +77,8 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(EcoDalaRoute.Splash.route) {
-                val auth: AuthRepository = koinInject()
-                SplashScreen(
-                    onFinished = {
-                        val nextRoute = if (auth.currentUser() != null) {
-                            EcoDalaRoute.Home.route
-                        } else {
-                            EcoDalaRoute.Login.route
-                        }
+                    SplashRoute(
+                        onFinished = { nextRoute ->
                         navController.navigate(nextRoute) {
                             popUpTo(EcoDalaRoute.Splash.route) {
                                 inclusive = true

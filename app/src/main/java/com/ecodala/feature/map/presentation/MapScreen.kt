@@ -72,9 +72,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
-import com.ecodala.core.data.repository.RouteCoordinate
-import com.ecodala.core.data.repository.RouteProfile
-import com.ecodala.core.data.repository.StreetRoute
+import com.ecodala.core.domain.model.RouteCoordinate
+import com.ecodala.core.domain.model.RouteProfile
+import com.ecodala.core.domain.model.StreetRoute
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -208,7 +208,6 @@ fun MapRoute(
         onWaterStationClick = { onWaterStationDetailsClick(it.id) },
         onEcoReportClick = { onEcoReportDetailsClick(it.id) },
         onRetryClick = viewModel::refreshMapData,
-        routingState = viewModel.streetRoute.collectAsStateWithLifecycle().value,
         onStreetRouteRequested = { start, destination, profile ->
             viewModel.requestStreetRoute(RouteCoordinate(start.latitude, start.longitude), destination, profile)
         },
@@ -236,10 +235,10 @@ fun MapScreen(
     onEcoReportClick: (EcoReport) -> Unit,
     modifier: Modifier = Modifier,
     onRetryClick: () -> Unit = {},
-    routingState: StreetRouteUiState = StreetRouteUiState(),
     onStreetRouteRequested: (GeoPoint, RecyclingPoint, RouteProfile) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
+    val routingState = uiState.streetRouteState
     var showPointList by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (showPointList) RecyclingPointList(uiState, onRetryClick, { showPointList = false }) { point ->
         showPointList = false

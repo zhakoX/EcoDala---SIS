@@ -1,6 +1,6 @@
 package com.ecodala.feature.auth.presentation
 
-import com.ecodala.core.domain.repository.AuthRepository
+import com.ecodala.core.domain.usecase.ResetPasswordUseCase
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import androidx.lifecycle.ViewModel
@@ -16,7 +16,7 @@ data class ForgotPasswordUiState(
     val errorMessage: String? = null
 )
 
-class ForgotPasswordViewModel(private val repository: AuthRepository) : ViewModel() {
+class ForgotPasswordViewModel(private val resetPasswordUseCase: ResetPasswordUseCase) : ViewModel() {
     private val _uiState = MutableStateFlow(ForgotPasswordUiState())
     val uiState: StateFlow<ForgotPasswordUiState> = _uiState.asStateFlow()
 
@@ -40,7 +40,7 @@ class ForgotPasswordViewModel(private val repository: AuthRepository) : ViewMode
         }
         _uiState.update { it.copy(email = email, isLoading = true, errorMessage = null) }
         viewModelScope.launch {
-            val result = repository.resetPassword(email)
+            val result = resetPasswordUseCase(email)
             _uiState.update { it.copy(isLoading = false, emailSent = result.isSuccess, errorMessage = result.exceptionOrNull()?.message) }
         }
     }

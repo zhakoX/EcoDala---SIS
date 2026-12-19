@@ -51,7 +51,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.koin.androidx.compose.koinViewModel
 import com.ecodala.core.localization.LocalEcoStrings
-import com.ecodala.core.settings.AppSettings
+import com.ecodala.core.domain.model.AppSettings
 import com.ecodala.core.ui.theme.EcoDalaTheme
 import com.ecodala.core.ui.theme.EcoGreen
 

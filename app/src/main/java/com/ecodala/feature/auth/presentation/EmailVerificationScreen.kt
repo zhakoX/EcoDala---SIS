@@ -1,4 +1,4 @@
-package com.ecodala.feature.auth.presentation
+﻿package com.ecodala.feature.auth.presentation
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -57,11 +57,11 @@ fun EmailVerificationRoute(
     modifier: Modifier = Modifier,
     viewModel: AuthViewModel = koinViewModel()
 ) {
-    val status by viewModel.verificationStatus.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     EmailVerificationScreen(
         onContinueClick = onContinueClick,
         onBackToLoginClick = { viewModel.backToLogin(onBackToLoginClick) },
-        status = status,
+        status = uiState.verificationStatus,
         onResend = viewModel::resendVerification,
         modifier = modifier
     )
@@ -72,7 +72,7 @@ fun EmailVerificationScreen(
     onContinueClick: () -> Unit,
     onBackToLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
-    status: AuthViewModel.VerificationStatus = AuthViewModel.VerificationStatus.Ready,
+    status: VerificationStatus = VerificationStatus.Ready,
     onResend: () -> Unit = {}
 ) {
     var started by remember { mutableStateOf(false) }
@@ -179,11 +179,11 @@ fun EmailVerificationScreen(
 
             Spacer(modifier = Modifier.height(14.dp))
 
-            TextButton(onClick = onResend, enabled = status != AuthViewModel.VerificationStatus.Sending) {
+            TextButton(onClick = onResend, enabled = status != VerificationStatus.Sending) {
                 Text(stringResource(R.string.verify_email_resend))
             }
-            if (status == AuthViewModel.VerificationStatus.Sent || status == AuthViewModel.VerificationStatus.Failed) {
-                val message = if (status == AuthViewModel.VerificationStatus.Sent) R.string.verify_email_sent else R.string.verify_email_failed
+            if (status == VerificationStatus.Sent || status == VerificationStatus.Failed) {
+                val message = if (status == VerificationStatus.Sent) R.string.verify_email_sent else R.string.verify_email_failed
                 Text(stringResource(message), style = MaterialTheme.typography.bodySmall)
             }
             Text(
@@ -208,3 +208,4 @@ private fun EmailVerificationScreenPreview() {
         )
     }
 }
+

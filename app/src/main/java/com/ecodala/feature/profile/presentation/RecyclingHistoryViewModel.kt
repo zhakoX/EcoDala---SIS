@@ -2,7 +2,7 @@ package com.ecodala.feature.profile.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.SubmissionRepository
+import com.ecodala.core.domain.repository.SubmissionRepository
 import kotlinx.coroutines.flow.*
 import com.ecodala.core.domain.model.WasteSubmission
 import com.ecodala.core.domain.model.WasteType

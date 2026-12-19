@@ -3,7 +3,7 @@ package com.ecodala.feature.map.presentation
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ecodala.core.data.repository.FacilitiesRepository
+import com.ecodala.core.domain.repository.FacilitiesRepository
 import com.ecodala.core.domain.model.Biotoilet
 import com.ecodala.core.domain.model.WaterStation
 import kotlinx.coroutines.CancellationException
@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 
 data class FacilityDetailsState(val toilet: Biotoilet? = null, val waterStation: WaterStation? = null, val error: Boolean = false, val saved: Boolean = false, val saving: Boolean = false, val saveError: Boolean = false)
 
-class FacilityDetailsViewModel(private val handle: SavedStateHandle, private val repository: FacilitiesRepository, private val notes: com.ecodala.core.data.repository.FacilityNotesRepository) : ViewModel() {
+class FacilityDetailsViewModel(private val handle: SavedStateHandle, private val repository: FacilitiesRepository, private val notes: com.ecodala.core.domain.repository.FacilityNotesRepository) : ViewModel() {
     private val state = MutableStateFlow(FacilityDetailsState())
     val uiState = state.asStateFlow()
     init { load() }
