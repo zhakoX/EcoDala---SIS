@@ -84,19 +84,22 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val guardedBack = com.ecodala.core.navigation.draftBack(
+        uiState.isEditingProfile && (uiState.editFullName != uiState.user.fullName || uiState.editEmail != uiState.user.email), uiState.saving, onBackClick, viewModel::cancelProfileEdit
+    )
 
     ProfileScreen(
         user = uiState.user,
         uiState = uiState,
-        onBackClick = onBackClick,
+        onBackClick = guardedBack,
         onAchievementsClick = onAchievementsClick,
         onRecyclingHistoryClick = onRecyclingHistoryClick,
         onNotificationsClick = onNotificationsClick,
         onSettingsClick = onSettingsClick,
         onSupportClick = onSupportClick,
-        onLogoutClick = { viewModel.logout(onLogoutClick) },
+        onLogoutClick = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.confirm_logout) { viewModel.logout(onLogoutClick) },
         onEditProfileClick = viewModel::startProfileEdit,
-        onCancelProfileEdit = viewModel::cancelProfileEdit,
+        onCancelProfileEdit = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.discard_draft, viewModel::cancelProfileEdit),
         onSaveProfileClick = viewModel::saveProfile,
         onFullNameChange = viewModel::onEditFullNameChange,
         onEmailChange = viewModel::onEditEmailChange,
@@ -161,14 +164,20 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                 }
 
-                if (uiState.isLoading) {
-                    EcoInlineLoading(label = "Refreshing profile...")
+                if (!uiState.isLoading && uiState.errorMessage == null && uiState.totalPoints == 0) {
+                    Text(androidx.compose.ui.res.stringResource(com.ecodala.R.string.saved_empty))
+                }
+                if (uiState.invalid && uiState.isEditingProfile) {
+                    Text(androidx.compose.ui.res.stringResource(com.ecodala.R.string.invalid_profile), color = MaterialTheme.colorScheme.error)
+                }
+                if (uiState.isLoading || uiState.saving) {
+                    EcoInlineLoading(label = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_refresh))
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                uiState.errorMessage?.let { message ->
+                uiState.errorMessage?.let {
                     EcoErrorState(
-                        message = "Showing saved profile where available. $message",
+                        message = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_failed),
                         onRetryClick = onRetryClick
                     )
                     Spacer(modifier = Modifier.height(12.dp))

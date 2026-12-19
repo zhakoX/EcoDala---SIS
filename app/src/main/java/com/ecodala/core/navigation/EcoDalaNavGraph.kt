@@ -52,227 +52,237 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
     }
     val showBottomBar = currentDestination.shouldShowBottomBar()
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0.dp),
-        bottomBar = {
-            if (showBottomBar) {
-                EcoDalaBottomBar(
-                    currentRoute = currentDestination?.route,
-                    onDestinationClick = { route ->
-                        navController.navigate(route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
+    val guard = androidx.compose.runtime.remember { DraftGuard() }
+    androidx.compose.runtime.CompositionLocalProvider(LocalDraftGuard provides guard) {
+        Scaffold(
+            contentWindowInsets = WindowInsets(0.dp),
+            bottomBar = {
+                if (showBottomBar) {
+                    EcoDalaBottomBar(
+                        currentRoute = currentDestination?.route,
+                        onDestinationClick = { route ->
+                            if (route != currentDestination?.route) guard.navigate {
+                                navController.navigate(route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
                             }
-                            launchSingleTop = true
-                            restoreState = true
                         }
-                    }
-                )
+                    )
+                }
             }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = EcoDalaRoute.Splash.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(EcoDalaRoute.Splash.route) {
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = EcoDalaRoute.Splash.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(EcoDalaRoute.Splash.route) {
                     SplashRoute(
                         onFinished = { nextRoute ->
-                        navController.navigate(nextRoute) {
-                            popUpTo(EcoDalaRoute.Splash.route) {
-                                inclusive = true
+                            navController.navigate(nextRoute) {
+                                popUpTo(EcoDalaRoute.Splash.route) {
+                                    inclusive = true
+                                }
                             }
                         }
-                    }
-                )
-            }
-            composable(EcoDalaRoute.Login.route) {
-                LoginRoute(
-                    onLoginClick = { navController.navigate(EcoDalaRoute.Home.route) { popUpTo(EcoDalaRoute.Login.route) { inclusive = true } } },
-                    onRegisterClick = { navController.navigate(EcoDalaRoute.Register.route) },
-                    onForgotPasswordClick = { navController.navigate(EcoDalaRoute.ForgotPassword.route) }
-                )
-            }
-            composable(EcoDalaRoute.ForgotPassword.route) {
-                ForgotPasswordRoute(
-                    onBackClick = { navController.popBackStack() },
-                    onLoginClick = { navController.popBackStack(EcoDalaRoute.Login.route, inclusive = false) }
-                )
-            }
-            composable(EcoDalaRoute.Register.route) {
-                RegisterRoute(
-                    onBackClick = { navController.popBackStack() },
-                    onCreateAccountClick = {
-                        navController.navigate(EcoDalaRoute.EmailVerification.route)
-                    },
-                    onLoginClick = {
-                        navController.navigate(EcoDalaRoute.Login.route) {
-                            popUpTo(EcoDalaRoute.Register.route) {
-                                inclusive = true
-                            }
-                        }
-                    }
-                )
-            }
-            composable(EcoDalaRoute.EmailVerification.route) {
-                EmailVerificationRoute(
-                    onContinueClick = {
-                        navController.navigate(EcoDalaRoute.Home.route) {
-                            popUpTo(EcoDalaRoute.Login.route) {
-                                inclusive = true
-                            }
-                        }
-                    },
-                    onBackToLoginClick = {
-                        navController.navigate(EcoDalaRoute.Login.route) {
-                            popUpTo(EcoDalaRoute.Register.route) {
-                                inclusive = true
-                            }
-                        }
-                    }
-                )
-            }
-
-            composable(EcoDalaRoute.Home.route) {
-                HomeRoute(
-                    onMapClick = { navController.navigate(EcoDalaRoute.Map.route) },
-                    onSubmitClick = { navController.navigate(EcoDalaRoute.SubmitWaste.route) },
-                    onChallengesClick = { navController.navigate(EcoDalaRoute.Challenges.route) },
-                    onLeaderboardClick = { navController.navigate(EcoDalaRoute.Leaderboard.route) },
-                    onNotificationsClick = { navController.navigate(EcoDalaRoute.Notifications.route) },
-                    onTreeClick = { navController.navigate(EcoDalaRoute.VirtualTree.route) },
-                    onAchievementsClick = { navController.navigate(EcoDalaRoute.Achievements.route) }
-                )
-            }
-            composable(EcoDalaRoute.Map.route) {
-                MapRoute(
-                    onPointDetailsClick = { pointId ->
-                        navController.navigate(EcoDalaRoute.RecyclingPointDetails.createRoute(pointId))
-                    },
-                    onBiotoiletDetailsClick = { toiletId ->
-                        navController.navigate(EcoDalaRoute.BiotoiletDetails.createRoute(toiletId))
-                    },
-                    onWaterStationDetailsClick = { stationId ->
-                        navController.navigate(EcoDalaRoute.WaterStationDetails.createRoute(stationId))
-                    },
-                    onEcoReportDetailsClick = { reportId ->
-                        navController.navigate(EcoDalaRoute.EcoReportDetails.createRoute(reportId))
-                    }
-                )
-            }
-            composable(EcoDalaRoute.RecyclingPointDetails.route) {
-                RecyclingPointDetailsRoute(
-                    onBackClick = { navController.popBackStack() },
-                    onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) },
-                    onCallClick = {},
-                    onShareClick = {}
-                )
-            }
-            composable(EcoDalaRoute.BiotoiletDetails.route) { backStackEntry ->
-                BiotoiletDetailsRoute(
-                    toiletId = backStackEntry.arguments?.getString("toiletId"),
-                    onBackClick = { navController.popBackStack() },
-                    onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
-                )
-            }
-            composable(EcoDalaRoute.WaterStationDetails.route) { backStackEntry ->
-                WaterStationDetailsRoute(
-                    stationId = backStackEntry.arguments?.getString("stationId"),
-                    onBackClick = { navController.popBackStack() },
-                    onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
-                )
-            }
-            composable(EcoDalaRoute.EcoReportDetails.route) {
-                EcoReportDetailsRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.SubmitWaste.route) { entry ->
-                val viewModel = org.koin.androidx.compose.koinViewModel<com.ecodala.feature.submit.presentation.SubmitWasteViewModel>()
-                androidx.compose.runtime.LaunchedEffect(entry) {
-                    entry.savedStateHandle.getStateFlow<android.os.Bundle?>("confirmedPhoto", null).collect { result ->
-                        val path = result?.getString("path") ?: return@collect
-                        val category = com.ecodala.core.domain.model.WasteType.entries
-                            .firstOrNull { it.name == result.getString("category") } ?: return@collect
-                        viewModel.confirmPhoto(path, category)
-                        entry.savedStateHandle["confirmedPhoto"] = null
-                    }
+                    )
                 }
-                SubmitWasteRoute(
-                    viewModel = viewModel,
-                    onOpenCamera = { navController.navigate(EcoDalaRoute.AiWasteScanner.route) { launchSingleTop = true } },
-                    onBackClick = { navController.popBackStack() },
-                    onSubmitClick = { navController.navigate(EcoDalaRoute.VirtualTree.route) }
-                )
-            }
-            composable(EcoDalaRoute.VirtualTree.route) {
-                VirtualTreeRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Challenges.route) {
-                ChallengesRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Leaderboard.route) {
-                LeaderboardRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Profile.route) {
-                ProfileRoute(
-                    onBackClick = { navController.popBackStack() },
-                    onAchievementsClick = { navController.navigate(EcoDalaRoute.Achievements.route) },
-                    onRecyclingHistoryClick = { navController.navigate(EcoDalaRoute.RecyclingHistory.route) },
-                    onNotificationsClick = { navController.navigate(EcoDalaRoute.Notifications.route) },
-                    onSettingsClick = { navController.navigate(EcoDalaRoute.Settings.route) },
-                    onSupportClick = { navController.navigate(EcoDalaRoute.Support.route) },
-                    onLogoutClick = {
-                        navController.navigate(EcoDalaRoute.Login.route) {
-                            popUpTo(EcoDalaRoute.Home.route) {
-                                inclusive = true
+                composable(EcoDalaRoute.Login.route) {
+                    LoginRoute(
+                        onLoginClick = { navController.navigate(EcoDalaRoute.Home.route) { popUpTo(EcoDalaRoute.Login.route) { inclusive = true } } },
+                        onRegisterClick = { navController.navigate(EcoDalaRoute.Register.route) },
+                        onForgotPasswordClick = { navController.navigate(EcoDalaRoute.ForgotPassword.route) }
+                    )
+                }
+                composable(EcoDalaRoute.ForgotPassword.route) {
+                    ForgotPasswordRoute(
+                        onBackClick = { navController.popBackStack() },
+                        onLoginClick = { navController.popBackStack(EcoDalaRoute.Login.route, inclusive = false) }
+                    )
+                }
+                composable(EcoDalaRoute.Register.route) {
+                    RegisterRoute(
+                        onBackClick = { navController.popBackStack() },
+                        onCreateAccountClick = {
+                            navController.navigate(EcoDalaRoute.EmailVerification.route)
+                        },
+                        onLoginClick = {
+                            navController.navigate(EcoDalaRoute.Login.route) {
+                                popUpTo(EcoDalaRoute.Register.route) {
+                                    inclusive = true
+                                }
                             }
                         }
+                    )
+                }
+                composable(EcoDalaRoute.EmailVerification.route) {
+                    EmailVerificationRoute(
+                        onContinueClick = {
+                            navController.navigate(EcoDalaRoute.Home.route) {
+                                popUpTo(EcoDalaRoute.Login.route) {
+                                    inclusive = true
+                                }
+                            }
+                        },
+                        onBackToLoginClick = {
+                            navController.navigate(EcoDalaRoute.Login.route) {
+                                popUpTo(EcoDalaRoute.Register.route) {
+                                    inclusive = true
+                                }
+                            }
+                        }
+                    )
+                }
+
+                composable(EcoDalaRoute.Home.route) {
+                    HomeRoute(
+                        onMapClick = { navController.navigate(EcoDalaRoute.Map.route) },
+                        onSubmitClick = { navController.navigate(EcoDalaRoute.SubmitWaste.route) },
+                        onChallengesClick = { navController.navigate(EcoDalaRoute.Challenges.route) },
+                        onLeaderboardClick = { navController.navigate(EcoDalaRoute.Leaderboard.route) },
+                        onNotificationsClick = { navController.navigate(EcoDalaRoute.Notifications.route) },
+                        onTreeClick = { navController.navigate(EcoDalaRoute.VirtualTree.route) },
+                        onAchievementsClick = { navController.navigate(EcoDalaRoute.Achievements.route) }
+                    )
+                }
+                composable(EcoDalaRoute.Map.route) {
+                    MapRoute(
+                        onPointDetailsClick = { pointId ->
+                            navController.navigate(EcoDalaRoute.RecyclingPointDetails.createRoute(pointId))
+                        },
+                        onBiotoiletDetailsClick = { toiletId ->
+                            navController.navigate(EcoDalaRoute.BiotoiletDetails.createRoute(toiletId))
+                        },
+                        onWaterStationDetailsClick = { stationId ->
+                            navController.navigate(EcoDalaRoute.WaterStationDetails.createRoute(stationId))
+                        },
+                        onEcoReportDetailsClick = { reportId ->
+                            navController.navigate(EcoDalaRoute.EcoReportDetails.createRoute(reportId))
+                        }
+                    )
+                }
+                composable(EcoDalaRoute.RecyclingPointDetails.route) {
+                    RecyclingPointDetailsRoute(
+                        onBackClick = { navController.popBackStack() },
+                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) },
+                        onCallClick = {},
+                        onShareClick = {}
+                    )
+                }
+                composable(EcoDalaRoute.BiotoiletDetails.route) { backStackEntry ->
+                    BiotoiletDetailsRoute(
+                        toiletId = backStackEntry.arguments?.getString("toiletId"),
+                        onBackClick = { navController.popBackStack() },
+                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
+                    )
+                }
+                composable(EcoDalaRoute.WaterStationDetails.route) { backStackEntry ->
+                    WaterStationDetailsRoute(
+                        stationId = backStackEntry.arguments?.getString("stationId"),
+                        onBackClick = { navController.popBackStack() },
+                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
+                    )
+                }
+                composable(EcoDalaRoute.EcoReportDetails.route) {
+                    EcoReportDetailsRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.SubmitWaste.route) { entry ->
+                    val viewModel = org.koin.androidx.compose.koinViewModel<com.ecodala.feature.submit.presentation.SubmitWasteViewModel>()
+                    androidx.compose.runtime.LaunchedEffect(entry) {
+                        entry.savedStateHandle.getStateFlow<android.os.Bundle?>("confirmedPhoto", null).collect { result ->
+                            val path = result?.getString("path") ?: return@collect
+                            val category = com.ecodala.core.domain.model.WasteType.entries
+                                .firstOrNull { it.name == result.getString("category") } ?: return@collect
+                            viewModel.confirmPhoto(path, category)
+                            entry.savedStateHandle["confirmedPhoto"] = null
+                        }
                     }
-                )
-            }
-            composable(EcoDalaRoute.Achievements.route) {
-                AchievementsRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.RecyclingHistory.route) {
-                RecyclingHistoryRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Notifications.route) {
-                NotificationsRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Settings.route) {
-                SettingsRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.Support.route) {
-                SupportRoute(
-                    onBackClick = { navController.popBackStack() }
-                )
-            }
-            composable(EcoDalaRoute.AiWasteScanner.route) {
-                AiWasteScannerRoute(
-                    onConfirm = { path, category ->
-                        navController.previousBackStackEntry?.savedStateHandle?.set(
-                            "confirmedPhoto", androidx.core.os.bundleOf("path" to path, "category" to category.name)
-                        )
-                        navController.popBackStack()
-                    },
-                    onBackClick = { navController.popBackStack() }
-                )
+                    SubmitWasteRoute(
+                        viewModel = viewModel,
+                        onOpenCamera = { navController.navigate(EcoDalaRoute.AiWasteScanner.route) { launchSingleTop = true } },
+                        onBackClick = { navController.popBackStack() },
+                        onSubmitClick = {
+                            navController.navigate(EcoDalaRoute.VirtualTree.route) {
+                                popUpTo(EcoDalaRoute.SubmitWaste.route) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+                composable(EcoDalaRoute.VirtualTree.route) {
+                    VirtualTreeRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Challenges.route) {
+                    ChallengesRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Leaderboard.route) {
+                    LeaderboardRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Profile.route) {
+                    ProfileRoute(
+                        onBackClick = { navController.popBackStack() },
+                        onAchievementsClick = { navController.navigate(EcoDalaRoute.Achievements.route) },
+                        onRecyclingHistoryClick = { navController.navigate(EcoDalaRoute.RecyclingHistory.route) },
+                        onNotificationsClick = { navController.navigate(EcoDalaRoute.Notifications.route) },
+                        onSettingsClick = { navController.navigate(EcoDalaRoute.Settings.route) },
+                        onSupportClick = { navController.navigate(EcoDalaRoute.Support.route) },
+                        onLogoutClick = {
+                            navController.navigate(EcoDalaRoute.Login.route) {
+                                popUpTo(EcoDalaRoute.Home.route) {
+                                    inclusive = true
+                                }
+                            }
+                        }
+                    )
+                }
+                composable(EcoDalaRoute.Achievements.route) {
+                    AchievementsRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.RecyclingHistory.route) {
+                    RecyclingHistoryRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Notifications.route) {
+                    NotificationsRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Settings.route) {
+                    SettingsRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.Support.route) {
+                    SupportRoute(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+                composable(EcoDalaRoute.AiWasteScanner.route) {
+                    AiWasteScannerRoute(
+                        onConfirm = { path, category ->
+                            navController.previousBackStackEntry?.savedStateHandle?.set(
+                                "confirmedPhoto", androidx.core.os.bundleOf("path" to path, "category" to category.name)
+                            )
+                            navController.popBackStack()
+                        },
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }

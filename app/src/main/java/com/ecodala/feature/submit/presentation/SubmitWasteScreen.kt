@@ -103,6 +103,9 @@ fun SubmitWasteRoute(
     viewModel: SubmitWasteViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val guardedBack = com.ecodala.core.navigation.draftBack(
+        viewModel.dirty(uiState), uiState.isSubmitting, onBackClick, viewModel::resetDraft
+    )
 
     SubmitWasteScreen(
         uiState = uiState,
@@ -112,8 +115,8 @@ fun SubmitWasteRoute(
         onUnitChange = viewModel::onUnitChange,
         onCommentChange = viewModel::onCommentChange,
         onOpenCamera = onOpenCamera,
-        onRemovePhoto = viewModel::removePhoto,
-        onBackClick = onBackClick,
+        onRemovePhoto = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.confirm_remove, viewModel::removePhoto),
+        onBackClick = guardedBack,
         onSubmitClick = {
             viewModel.submitWaste(onSuccess = onSubmitClick)
         },
@@ -166,18 +169,22 @@ fun SubmitWasteScreen(
 
                 FormSection {
                     FieldLabel(strings.quantity)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        QuantityStepper(
-                            quantity = uiState.quantity,
-                            onDecrease = onQuantityDecrease,
-                            onIncrease = onQuantityIncrease,
-                            modifier = Modifier.weight(1f)
-                        )
-                        UnitSelector(
-                            selectedUnit = uiState.unit,
-                            onUnitSelected = onUnitChange,
-                            modifier = Modifier.weight(1f)
-                        )
+                    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val compact = maxWidth < 370.dp
+                        @Composable
+                        fun QuantityControls(controlModifier: Modifier) {
+                            QuantityStepper(uiState.quantity, onQuantityDecrease, onQuantityIncrease, controlModifier)
+                            UnitSelector(uiState.unit, onUnitChange, controlModifier)
+                        }
+                        if (compact) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                QuantityControls(Modifier.fillMaxWidth())
+                            }
+                        } else {
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                QuantityControls(Modifier.weight(1f))
+                            }
+                        }
                     }
                 }
 
@@ -348,12 +355,14 @@ private fun StepButton(
 ) {
     Icon(
         imageVector = icon,
-        contentDescription = null,
-        tint = EcoGreen,
+        contentDescription = androidx.compose.ui.res.stringResource(
+            if (icon == Icons.Filled.Add) com.ecodala.R.string.more_quantity else com.ecodala.R.string.less_quantity
+        ),
+        tint = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .size(24.dp)
+            .size(48.dp)
             .clickable(onClick = onClick)
-            .padding(3.dp)
+            .padding(14.dp)
     )
 }
 
@@ -450,8 +459,8 @@ private fun PhotoUploadBox(
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = if (photoPath != null) strings.submitPhotoAttached else strings.takePhotoUpload,
-                    color = EcoGreen,
+                    text = if (photoPath != null) strings.submitPhotoAttached else androidx.compose.ui.res.stringResource(com.ecodala.R.string.capture_photo),
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )

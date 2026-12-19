@@ -62,12 +62,15 @@ fun SupportRoute(
     viewModel: SupportViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val guardedBack = com.ecodala.core.navigation.draftBack(
+        uiState.message.isNotEmpty() || uiState.selectedTopic != SupportUiState().selectedTopic, false, onBackClick
+    )
 
     val context = LocalContext.current
     val topic = LocalEcoStrings.current.supportTopic(uiState.selectedTopic)
     SupportScreen(
         uiState = uiState,
-        onBackClick = onBackClick,
+        onBackClick = guardedBack,
         onTopicClick = viewModel::selectTopic,
         onMessageChange = viewModel::updateMessage,
         onSubmitClick = {

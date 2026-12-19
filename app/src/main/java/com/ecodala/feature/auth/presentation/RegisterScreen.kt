@@ -90,6 +90,9 @@ fun RegisterRoute(
     viewModel: AuthViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val guardedBack = com.ecodala.core.navigation.draftBack(
+        listOf(uiState.email, uiState.password, uiState.fullName, uiState.confirmPassword).any { it.isNotEmpty() } || uiState.acceptedTerms, uiState.isLoading, onBackClick
+    )
 
     RegisterScreen(
         uiState = uiState,
@@ -98,7 +101,7 @@ fun RegisterRoute(
         onPasswordChange = viewModel::onPasswordChange,
         onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
         onAcceptedTermsChange = viewModel::onAcceptedTermsChange,
-        onBackClick = onBackClick,
+        onBackClick = guardedBack,
         onCreateAccountClick = { viewModel.onRegisterSubmit(onCreateAccountClick) },
         onSocialSignUpClick = { provider -> viewModel.onSocialLoginSubmit(provider, onCreateAccountClick) },
         onLoginClick = onLoginClick,
