@@ -30,7 +30,13 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModule = module {
-    single<RecyclingPointsRepository> { OverpassRecyclingPointsRepository(get()) }
+    single {
+        androidx.room.Room.databaseBuilder(
+            androidContext(), com.ecodala.core.data.repository.PointDatabase::class.java, "points.db"
+        ).build()
+    }
+    single { get<com.ecodala.core.data.repository.PointDatabase>().points() }
+    single<RecyclingPointsRepository> { OverpassRecyclingPointsRepository(get(), get()) }
     single<FacilitiesRepository> { OverpassFacilitiesRepository(get()) }
     single<FacilityNotesRepository> { DataStoreFacilityNotesRepository(androidContext(), get(), get()) }
     single<SettingsRepository> { DataStoreSettingsRepository() }

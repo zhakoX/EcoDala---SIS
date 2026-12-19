@@ -20,9 +20,11 @@ import com.ecodala.core.domain.model.RecyclingPoint
 internal fun RecyclingPointList(state: MapUiState, retry: () -> Unit, close: () -> Unit, open: (RecyclingPoint) -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text(stringResource(R.string.recycling_list)) },
         text = {
+            androidx.compose.foundation.layout.Column {
+            if (state.offline && !state.isLoading) SavedPoints(retry)
             when {
                 state.isLoading -> CircularProgressIndicator()
-                state.errorMessage != null -> com.ecodala.core.ui.components.EcoErrorState(state.errorMessage, retry)
+                state.errorMessage != null -> com.ecodala.core.ui.components.EcoErrorState(stringResource(R.string.data_failed), retry)
                 state.filteredPoints.isEmpty() -> Text(stringResource(R.string.no_points))
                 else -> LazyColumn(Modifier.heightIn(max = 440.dp)) {
                     items(state.filteredPoints, key = { it.id }) { point ->
@@ -34,6 +36,7 @@ internal fun RecyclingPointList(state: MapUiState, retry: () -> Unit, close: () 
                     }
                 }
             }
+        }
         },
         confirmButton = { TextButton(onClick = close) { Text(stringResource(android.R.string.cancel)) } })
 }
@@ -66,3 +69,13 @@ private fun PreviewRecyclingList(state: MapUiState, dark: Boolean = false) {
         RecyclingPointList(state, retry = {}, close = {}, open = {})
     }
 }
+
+@androidx.compose.runtime.Composable
+internal fun SavedPoints(retry: () -> Unit) {
+    androidx.compose.material3.Surface {
+        androidx.compose.material3.TextButton(onClick = retry) {
+            Text(stringResource(R.string.saved_map) + " · " + stringResource(R.string.data_retry))
+        }
+    }
+}
+

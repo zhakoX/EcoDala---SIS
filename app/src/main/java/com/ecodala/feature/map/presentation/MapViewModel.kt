@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 data class MapUiState(
     val searchQuery: String = "",
     val isLoading: Boolean = false,
+    val offline: Boolean = false,
     val errorMessage: String? = null,
     val allPoints: List<RecyclingPoint> = emptyList(),
     val allBiotoilets: List<Biotoilet> = emptyList(),
@@ -194,7 +195,7 @@ class MapViewModel(
                 when (layer) {
                     MapLayer.Recycling -> {
                         val points = pointsRepository.loadPoints()
-                        _uiState.update { it.copy(allPoints = points) }
+                        _uiState.update { it.copy(allPoints = points.points, offline = points.offline) }
                     }
                     MapLayer.Biotoilets -> {
                         val points = facilities.toilets()

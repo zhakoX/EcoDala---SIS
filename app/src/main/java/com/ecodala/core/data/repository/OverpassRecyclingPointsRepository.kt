@@ -1,6 +1,9 @@
 package com.ecodala.core.data.repository
 
 import com.ecodala.core.data.remote.OverpassApi
+import com.ecodala.core.domain.repository.PointSnapshot
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.CancellationException
 import com.ecodala.core.data.remote.OverpassElement
 import com.ecodala.core.domain.model.RecyclingPoint
 import com.ecodala.core.domain.model.WasteType
@@ -11,19 +14,36 @@ import java.io.IOException
 
 class OverpassRecyclingPointsRepository(
     private val api: OverpassApi,
+    private val dao: PointDao,
 ) : RecyclingPointsRepository {
     private val mutex = Mutex()
-    private var cachedPoints: List<RecyclingPoint>? = null
 
-    override suspend fun loadPoints(): List<RecyclingPoint> = mutex.withLock {
+
+    override suspend fun loadPoints(): PointSnapshot = mutex.withLock {
+        val points = try {
+            fetch()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val saved = cached()
+            if (saved.isEmpty()) throw e
+            return@withLock PointSnapshot(saved, offline = true)
+        }
+        dao.replace(points.map { it.toEntity() })
+        PointSnapshot(points, offline = false)
+    }
+
+    private suspend fun cached() = dao.observe().first().map { it.toDomain() }
+
+    private suspend fun fetch(): List<RecyclingPoint> {
         val response = api.query(ALMATY_QUERY)
         if (!response.remark.isNullOrBlank()) throw IOException(response.remark)
         val elements = response.elements ?: throw IOException("Missing Overpass elements")
-        elements.mapNotNull { it.toRecyclingPoint() }.also { cachedPoints = it }
+        return elements.mapNotNull { it.toRecyclingPoint() }.distinctBy { it.id }
     }
 
     override suspend fun findPoint(id: String): RecyclingPoint? {
-        val points = mutex.withLock { cachedPoints } ?: loadPoints()
+        val points = cached().ifEmpty { loadPoints().points }
         return points.firstOrNull { it.id == id }
     }
 }

@@ -517,24 +517,27 @@ fun MapScreen(
 
             if (uiState.isLoading) {
                 Spacer(modifier = Modifier.height(12.dp))
-                EcoInlineLoading(label = "Refreshing map data...")
+                EcoInlineLoading(label = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_refresh))
             }
 
-            uiState.errorMessage?.let { message ->
+            if (uiState.mapLayer == MapLayer.Recycling && uiState.offline && !uiState.isLoading) {
+                SavedPoints(onRetryClick)
+            }
+            uiState.errorMessage?.let {
                 Spacer(modifier = Modifier.height(12.dp))
                 EcoErrorState(
-                    message = "Showing saved data where available. $message",
+                    message = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_failed),
                     onRetryClick = onRetryClick
                 )
             }
         }
 
-        if (
+        if (!uiState.isLoading && uiState.errorMessage == null && (
             (uiState.mapLayer == MapLayer.Recycling && uiState.filteredPoints.isEmpty()) ||
             (uiState.mapLayer == MapLayer.Biotoilets && uiState.filteredBiotoilets.isEmpty()) ||
             (uiState.mapLayer == MapLayer.WaterStations && uiState.filteredWaterStations.isEmpty()) ||
             (uiState.mapLayer == MapLayer.EcoReports && uiState.filteredEcoReports.isEmpty())
-        ) {
+        )) {
             EmptyMapResult(
                 modifier = Modifier
                     .align(Alignment.Center)
