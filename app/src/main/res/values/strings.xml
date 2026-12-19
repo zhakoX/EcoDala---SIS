@@ -74,4 +74,22 @@
     <string name="verify_email_failed">Could not send the link. Try again.</string>
     <string name="navigate_back">Back</string>
     <string name="recycling_search_hint">Try another waste type or search query</string>
+    <string name="saved_map">Offline · Saved points</string>
+    <string name="data_failed">Could not load data</string>
+    <string name="data_empty">No data yet</string>
+    <string name="data_retry">Retry</string>
+    <string name="camera_why">Camera access is needed to take a photo.</string>
+    <string name="camera_settings">Open settings</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_confirm">Confirm</string>
+    <string name="discard_draft">Discard unsaved changes?</string>
+    <string name="confirm_logout">Sign out?</string>
+    <string name="confirm_remove">Remove photo?</string>
+    <string name="invalid_profile">Check your name and email</string>
+    <string name="camera_close">Close camera</string>
+    <string name="less_quantity">Decrease quantity</string>
+    <string name="more_quantity">Increase quantity</string>
+    <string name="data_issue">Data unavailable</string>
+    <string name="data_refresh">Loading…</string>
+    <string name="saved_empty">No recycling activity yet</string>
 </resources>

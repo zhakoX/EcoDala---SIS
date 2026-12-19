@@ -74,4 +74,22 @@
     <string name="verify_email_failed">Сілтемені жіберу мүмкін болмады. Қайталап көріңіз.</string>
     <string name="navigate_back">Артқа</string>
     <string name="recycling_search_hint">Басқа қалдық түрін таңдаңыз немесе іздеу сұрауын өзгертіңіз</string>
+    <string name="saved_map">Офлайн · Сақталған пункттер</string>
+    <string name="data_failed">Деректер жүктелмеді</string>
+    <string name="data_empty">Әзірге деректер жоқ</string>
+    <string name="data_retry">Қайталау</string>
+    <string name="camera_why">Сурет түсіру үшін камераға рұқсат қажет.</string>
+    <string name="camera_settings">Баптауларды ашу</string>
+    <string name="action_cancel">Бас тарту</string>
+    <string name="action_confirm">Растау</string>
+    <string name="discard_draft">Сақталмаған өзгерістерден бас тартасыз ба?</string>
+    <string name="confirm_logout">Аккаунттан шығасыз ба?</string>
+    <string name="confirm_remove">Суретті алып тастау керек пе?</string>
+    <string name="invalid_profile">Атыңыз бен поштаңызды тексеріңіз</string>
+    <string name="camera_close">Камераны жабу</string>
+    <string name="less_quantity">Мөлшерін азайту</string>
+    <string name="more_quantity">Мөлшерін арттыру</string>
+    <string name="data_issue">Деректер қолжетімсіз</string>
+    <string name="data_refresh">Жүктелуде…</string>
+    <string name="saved_empty">Әзірге қалдық тапсырылмады</string>
 </resources>

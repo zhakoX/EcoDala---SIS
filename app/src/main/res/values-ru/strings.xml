@@ -74,4 +74,22 @@
     <string name="verify_email_failed">Не удалось отправить ссылку. Повторите попытку.</string>
     <string name="navigate_back">Назад</string>
     <string name="recycling_search_hint">Выберите другой тип отходов или измените запрос</string>
+    <string name="saved_map">Офлайн · Сохранённые пункты</string>
+    <string name="data_failed">Не удалось загрузить данные</string>
+    <string name="data_empty">Пока нет данных</string>
+    <string name="data_retry">Повторить</string>
+    <string name="camera_why">Для съёмки нужен доступ к камере.</string>
+    <string name="camera_settings">Открыть настройки</string>
+    <string name="action_cancel">Отмена</string>
+    <string name="action_confirm">Подтвердить</string>
+    <string name="discard_draft">Отменить несохранённые изменения?</string>
+    <string name="confirm_logout">Выйти из аккаунта?</string>
+    <string name="confirm_remove">Убрать фото?</string>
+    <string name="invalid_profile">Проверьте имя и почту</string>
+    <string name="camera_close">Закрыть камеру</string>
+    <string name="less_quantity">Уменьшить количество</string>
+    <string name="more_quantity">Увеличить количество</string>
+    <string name="data_issue">Данные недоступны</string>
+    <string name="data_refresh">Загрузка…</string>
+    <string name="saved_empty">Пока нет сдач отходов</string>
 </resources>
