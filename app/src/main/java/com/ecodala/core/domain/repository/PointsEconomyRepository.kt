@@ -1,9 +1,8 @@
 package com.ecodala.core.domain.repository
 
-import com.ecodala.core.domain.model.PointsEvent
-import com.ecodala.core.domain.model.WasteSubmission
+import com.ecodala.core.domain.model.RecyclingProgress
+import kotlinx.coroutines.flow.Flow
 
 interface PointsEconomyRepository {
-    suspend fun getPointEvents(userId: String): Result<List<PointsEvent>>
-    suspend fun getWasteSubmissions(userId: String): Result<List<WasteSubmission>>
+    fun observe(): Flow<RecyclingProgress>
 }

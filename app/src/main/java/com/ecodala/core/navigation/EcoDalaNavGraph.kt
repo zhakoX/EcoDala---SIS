@@ -1,17 +1,15 @@
 package com.ecodala.core.navigation
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -50,7 +48,9 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
     androidx.compose.runtime.LaunchedEffect(currentDestination) {
         currentDestination?.route?.let(analytics::screen)
     }
-    val showBottomBar = currentDestination.shouldShowBottomBar()
+    val editingSubmission = currentDestination?.route == EcoDalaRoute.SubmitWaste.route &&
+        WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val showBottomBar = currentDestination.shouldShowBottomBar() && !editingSubmission
 
     val guard = androidx.compose.runtime.remember { DraftGuard() }
     androidx.compose.runtime.CompositionLocalProvider(LocalDraftGuard provides guard) {
@@ -63,11 +63,8 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
                         onDestinationClick = { route ->
                             if (route != currentDestination?.route) guard.navigate {
                                 navController.navigate(route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
+                                    popUpTo(EcoDalaRoute.Home.route)
                                     launchSingleTop = true
-                                    restoreState = true
                                 }
                             }
                         }
@@ -167,24 +164,19 @@ fun EcoDalaApp(navController: NavHostController = rememberNavController()) {
                 }
                 composable(EcoDalaRoute.RecyclingPointDetails.route) {
                     RecyclingPointDetailsRoute(
-                        onBackClick = { navController.popBackStack() },
-                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) },
-                        onCallClick = {},
-                        onShareClick = {}
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
                 composable(EcoDalaRoute.BiotoiletDetails.route) { backStackEntry ->
                     BiotoiletDetailsRoute(
                         toiletId = backStackEntry.arguments?.getString("toiletId"),
-                        onBackClick = { navController.popBackStack() },
-                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
                 composable(EcoDalaRoute.WaterStationDetails.route) { backStackEntry ->
                     WaterStationDetailsRoute(
                         stationId = backStackEntry.arguments?.getString("stationId"),
-                        onBackClick = { navController.popBackStack() },
-                        onBuildRouteClick = { navController.navigate(EcoDalaRoute.Map.route) }
+                        onBackClick = { navController.popBackStack() }
                     )
                 }
                 composable(EcoDalaRoute.EcoReportDetails.route) {

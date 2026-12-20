@@ -19,10 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BatteryChargingFull
@@ -98,12 +96,15 @@ fun RecyclingHistoryScreen(
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteId by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf("") }
+    var originalNote by rememberSaveable { mutableStateOf("") }
     editId?.let { id ->
-        androidx.compose.material3.AlertDialog(onDismissRequest = { editId = null },
+        val discard = com.ecodala.core.navigation.confirmation(R.string.discard_draft) { editId = null }
+        val closeEditor = { if (note == originalNote) editId = null else discard() }
+        androidx.compose.material3.AlertDialog(onDismissRequest = closeEditor,
             title = { Text(stringResource(R.string.edit_note)) },
             text = { androidx.compose.material3.OutlinedTextField(note, { note = it.take(1000) }) },
             confirmButton = { androidx.compose.material3.TextButton({ onEdit(id, note); editId = null }) { Text(stringResource(R.string.save_action)) } },
-            dismissButton = { androidx.compose.material3.TextButton({ editId = null }) { Text(stringResource(R.string.cancel_action)) } })
+            dismissButton = { androidx.compose.material3.TextButton(closeEditor) { Text(stringResource(R.string.cancel_action)) } })
     }
     deleteId?.let { id ->
         androidx.compose.material3.AlertDialog(onDismissRequest = { deleteId = null },
@@ -166,12 +167,25 @@ fun RecyclingHistoryScreen(
 
                 }
                 if (!uiState.isLoading && uiState.errorMessage == null && uiState.filteredSubmissions.isEmpty()) {
-                    item { Text(stringResource(R.string.no_entries)) }
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Icon(Icons.Filled.History, null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.height(8.dp))
+                            Text(stringResource(R.string.no_entries))
+                        }
+                    }
                 }
                 items(uiState.filteredSubmissions, key = { it.id }) { submission ->
                     HistoryCard(submission = submission)
                     Row {
-                        androidx.compose.material3.TextButton({ editId = submission.id; note = submission.comment.orEmpty() }) { Text(stringResource(R.string.edit_note)) }
+                        androidx.compose.material3.TextButton({
+                            originalNote = submission.comment.orEmpty()
+                            note = originalNote
+                            editId = submission.id
+                         }) { Text(stringResource(R.string.edit_note)) }
                         androidx.compose.material3.TextButton({ deleteId = submission.id }) { Text(stringResource(R.string.delete_entry)) }
                     }
                     Spacer(modifier = Modifier.height(12.dp))
@@ -196,14 +210,14 @@ private fun RecyclingHistoryTopBar(onBackClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = EcoGreen
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
+                tint = MaterialTheme.colorScheme.primary
             )
         }
 
         Text(
             text = LocalEcoStrings.current.recyclingHistory,
-            color = EcoGreen,
+            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -211,7 +225,7 @@ private fun RecyclingHistoryTopBar(onBackClick: () -> Unit) {
         Icon(
             imageVector = Icons.Filled.History,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 18.dp)
@@ -249,7 +263,7 @@ private fun HistorySummaryCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 SummaryTile("$totalKg kg", LocalEcoStrings.current.wasteLabel, Modifier.weight(1f))
-                SummaryTile(totalPoints.toString(), LocalEcoStrings.current.pointsLabel, Modifier.weight(1f))
+                SummaryTile(totalPoints.toString(), androidx.compose.ui.res.stringResource(com.ecodala.R.string.history_points), Modifier.weight(1f))
                 SummaryTile(totalSubmissions.toString(), LocalEcoStrings.current.submit, Modifier.weight(1f))
             }
         }
@@ -318,10 +332,10 @@ private fun FilterChip(
         text = label,
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(if (selected) EcoGreen else Color.White)
+            .background(if (selected) EcoGreen else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        color = if (selected) Color.White else EcoGreen,
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        color = if (selected) Color.White else MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.Bold
     )
@@ -372,7 +386,7 @@ private fun HistoryCard(submission: WasteSubmission) {
                     )
                     Text(
                         text = "+${strings.points(submission.earnedPoints)}",
-                        color = EcoGreen,
+                        color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -381,7 +395,7 @@ private fun HistoryCard(submission: WasteSubmission) {
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
-                    text = "${formatQuantity(submission.quantity)} ${submission.unit} • ${localizeSubmissionDate(submission.createdAt, strings)}",
+                    text = "${formatQuantity(submission.quantity)} ${com.ecodala.core.ui.components.unitLabel(submission.unit)} • ${localizeSubmissionDate(submission.createdAt, strings)}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -401,7 +415,7 @@ private fun HistoryCard(submission: WasteSubmission) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
                 contentDescription = null,
-                tint = EcoGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
         }

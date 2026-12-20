@@ -4,82 +4,69 @@ import com.ecodala.core.domain.model.Achievement
 import java.time.LocalDate
 import com.ecodala.core.domain.model.StreakSummary
 import com.ecodala.core.domain.model.WasteType
-import com.ecodala.core.domain.repository.PointsEconomyRepository
+import com.ecodala.core.domain.model.RecyclingProgress
 
-class GetAchievementProgressUseCase(
-    private val repository: PointsEconomyRepository
-) {
-    suspend operator fun invoke(userId: String): Result<List<Achievement>> {
-        val eventsResult = repository.getPointEvents(userId)
-        val submissionsResult = repository.getWasteSubmissions(userId)
+class GetAchievementProgressUseCase {
+    operator fun invoke(progress: RecyclingProgress): List<Achievement> {
+        val submissions = progress.entries
+        val totalPoints = progress.totalPoints
+        val submissionCount = submissions.size
+        val plasticKg = submissions
+            .filter { it.wasteType == WasteType.Plastic && it.unit == "kg" }
+            .sumOf { it.quantity }
+        val completedChallenges = progress.rewards.count { it.title == "daily" || it.title == "plastic" }
+        val bestStreak = longestStreakDays(submissions.map { it.createdAt })
 
-        return eventsResult.mapCatching { events ->
-            val submissions = submissionsResult.getOrThrow()
-            val totalPoints = events.sumOf { it.points }
-            val submissionCount = submissions.size
-            val plasticKg = submissions
-                .filter { it.wasteType == WasteType.Plastic && it.unit == "kg" }
-                .sumOf { it.quantity }
-            val completedChallenges = if (submissions.any { it.wasteType == WasteType.Plastic && it.unit == "pcs" && it.quantity >= 5 }) 1 else 0
-            val currentStreak = currentStreakDays(submissions.map { it.createdAt })
-
-            listOf(
-                buildAchievement(
-                    id = "achievement-1",
-                    title = "First Recycling",
-                    description = "Submit your first recyclable waste",
-                    iconName = "recycling",
-                    current = submissionCount,
-                    target = 1,
-                    bonusPoints = 100
-                ),
-                buildAchievement(
-                    id = "achievement-2",
-                    title = "100 Points",
-                    description = "Earn your first 100 EcoDala points",
-                    iconName = "star",
-                    current = totalPoints,
-                    target = 100,
-                    bonusPoints = 50
-                ),
-                buildAchievement(
-                    id = "achievement-3",
-                    title = "Challenge Joined",
-                    description = "Complete your first daily challenge",
-                    iconName = "group",
-                    current = completedChallenges,
-                    target = 1,
-                    bonusPoints = 25
-                ),
-                buildAchievement(
-                    id = "achievement-4",
-                    title = "Plastic Saver",
-                    description = "Recycle 10 kg of plastic",
-                    iconName = "plastic",
-                    current = plasticKg.toInt(),
-                    target = 10,
-                    bonusPoints = 120
-                ),
-                buildAchievement(
-                    id = "achievement-5",
-                    title = "7 Day Streak",
-                    description = "Keep recycling activity for 7 active days",
-                    iconName = "streak",
-                    current = currentStreak,
-                    target = 7,
-                    bonusPoints = 150
-                ),
-                buildAchievement(
-                    id = "achievement-6",
-                    title = "Tree Keeper",
-                    description = "Reach virtual tree level 5",
-                    iconName = "tree",
-                    current = totalPoints,
-                    target = 1000,
-                    bonusPoints = 200
-                )
+        return listOf(
+            buildAchievement(
+                id = "achievement-1",
+                title = "First Recycling",
+                description = "Submit your first recyclable waste",
+                iconName = "recycling",
+                current = submissionCount,
+                target = 1
+            ),
+            buildAchievement(
+                id = "achievement-2",
+                title = "100 Points",
+                description = "Earn your first 100 EcoDala points",
+                iconName = "star",
+                current = totalPoints,
+                target = 100
+            ),
+            buildAchievement(
+                id = "achievement-3",
+                title = "Challenge Joined",
+                description = "Complete your first daily challenge",
+                iconName = "group",
+                current = completedChallenges,
+                target = 1
+            ),
+            buildAchievement(
+                id = "achievement-4",
+                title = "Plastic Saver",
+                description = "Recycle 10 kg of plastic",
+                iconName = "plastic",
+                current = plasticKg.toInt(),
+                target = 10
+            ),
+            buildAchievement(
+                id = "achievement-5",
+                title = "7 Day Streak",
+                description = "Keep recycling activity for 7 active days",
+                iconName = "streak",
+                current = bestStreak,
+                target = 7
+            ),
+            buildAchievement(
+                id = "achievement-6",
+                title = "Tree Keeper",
+                description = "Reach virtual tree level 5",
+                iconName = "tree",
+                current = progress.rating.level,
+                target = 5
             )
-        }
+        )
     }
 
     private fun buildAchievement(
@@ -89,7 +76,6 @@ class GetAchievementProgressUseCase(
         iconName: String,
         current: Int,
         target: Int,
-        bonusPoints: Int,
         unlockedAt: String? = null
     ): Achievement {
         val progress = ((current.coerceAtMost(target) * 100f) / target).toInt()
@@ -97,29 +83,24 @@ class GetAchievementProgressUseCase(
         return Achievement(
             id = id,
             title = title,
-            description = if (unlocked) description else "$description ($current/$target)",
+            description = description,
             unlockedAt = if (unlocked) unlockedAt ?: "Unlocked" else null,
             iconName = iconName,
             isUnlocked = unlocked,
-            progressPercent = progress,
-            bonusPoints = bonusPoints
+            progressPercent = progress
         )
     }
 }
 
-class GetStreakSummaryUseCase(
-    private val repository: PointsEconomyRepository
-) {
-    suspend operator fun invoke(userId: String): Result<StreakSummary> {
-        return repository.getWasteSubmissions(userId).map { submissions ->
-            val current = currentStreakDays(submissions.map { it.createdAt })
-            StreakSummary(
-                currentDays = current,
-                longestDays = longestStreakDays(submissions.map { it.createdAt }),
-                nextRewardAtDays = 7,
-                nextRewardPoints = 150
-            )
-        }
+class GetStreakSummaryUseCase {
+    operator fun invoke(progress: RecyclingProgress): StreakSummary {
+        val dates = progress.entries.map { it.createdAt }
+        return StreakSummary(
+            currentDays = currentStreakDays(dates),
+            longestDays = longestStreakDays(dates),
+            nextRewardAtDays = 7,
+            nextRewardPoints = 0
+        )
     }
 }
 

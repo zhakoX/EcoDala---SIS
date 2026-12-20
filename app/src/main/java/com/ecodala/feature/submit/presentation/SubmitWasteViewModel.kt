@@ -20,7 +20,8 @@ data class SubmitWasteUiState(
     val rewardPoints: Int = EcoRatingCalculator.pointsForWaste(WasteType.Plastic, 5.0, "kg"),
     val photoPath: String? = null,
     val isSubmitting: Boolean = false,
-    val submitFailed: Boolean = false
+    val submitFailed: Boolean = false,
+    val submitted: Boolean = false
 )
 
 class SubmitWasteViewModel(
@@ -108,15 +109,14 @@ class SubmitWasteViewModel(
         }
     }
 
-    fun submitWaste(onSuccess: () -> Unit = {}) {
+    fun submitWaste() {
         val state = _uiState.value
-        if (state.isSubmitting) return
+        if (state.isSubmitting || state.submitted) return
         _uiState.update { it.copy(isSubmitting = true, submitFailed = false) }
         viewModelScope.launch {
             try {
                 repository.add(state.wasteType, state.quantity, state.unit, state.comment.trim())
-                resetDraft()
-                onSuccess()
+                _uiState.update { it.copy(submitted = true) }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

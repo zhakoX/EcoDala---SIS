@@ -4,7 +4,6 @@ import com.ecodala.core.domain.model.EcoUser
 import com.ecodala.core.domain.model.SocialAuthProvider
 import com.ecodala.core.domain.repository.AuthRepository
 import com.ecodala.core.validation.FormValidator
-import com.ecodala.core.validation.ValidationResult
 import com.ecodala.core.validation.firstErrorOrNull
 
 class LoginUseCase(private val repository: AuthRepository) {

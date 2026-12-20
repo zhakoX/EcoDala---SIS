@@ -4,6 +4,7 @@ import com.ecodala.core.domain.model.EcoRatingCalculator
 import com.ecodala.core.domain.model.WasteSubmission
 import com.ecodala.core.domain.model.WasteType
 import com.ecodala.core.domain.repository.SubmissionRepository
+import com.google.android.gms.tasks.Task
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentId
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import java.time.ZoneId
@@ -32,6 +32,15 @@ data class SubmissionDocument(
     var createdAt: Timestamp? = null
 )
 
+internal fun SubmissionDocument.toSubmission(uid: String): WasteSubmission {
+    val waste = WasteType.valueOf(type)
+    val date = createdAt?.toDate()?.toInstant()?.atZone(ZoneId.systemDefault())?.toLocalDate()
+    return WasteSubmission(
+        id, uid, waste, quantity.toDouble(), unit, null, comment,
+        EcoRatingCalculator.pointsForWaste(waste, quantity.toDouble(), unit), date?.toString().orEmpty()
+    )
+}
+
 class FirestoreSubmissionRepository(private val auth: FirebaseAuth, private val db: FirebaseFirestore) : SubmissionRepository {
     private fun collection(uid: String) = db.collection("users").document(uid).collection("submissions")
     private fun currentUid() = checkNotNull(auth.currentUser?.uid) { "Sign in to access recycling history." }
@@ -44,21 +53,42 @@ class FirestoreSubmissionRepository(private val auth: FirebaseAuth, private val 
     }.distinctUntilChanged().flatMapLatest { uid ->
         if (uid == null) kotlinx.coroutines.flow.flow { throw IllegalStateException("No session") } else collection(uid)
             .orderBy("createdAt", Query.Direction.DESCENDING).snapshots().map { snapshot ->
-                snapshot.toObjects(SubmissionDocument::class.java).map { entry ->
-                    val type = WasteType.valueOf(entry.type)
-                    val date = entry.createdAt?.toDate()?.toInstant()?.atZone(ZoneId.systemDefault())?.toLocalDate()
-                    WasteSubmission(entry.id, uid, type, entry.quantity.toDouble(), entry.unit, null, entry.comment,
-                        EcoRatingCalculator.pointsForWaste(type, entry.quantity.toDouble(), entry.unit), date?.toString().orEmpty())
-                }
+                snapshot.toObjects(SubmissionDocument::class.java).map { it.toSubmission(uid) }
             }
     }
 
     override suspend fun add(type: WasteType, quantity: Int, unit: String, comment: String): String {
         require(quantity in 1..100000 && unit in setOf("kg", "pcs", "bag") && comment.length <= 1000)
-        val document = collection(currentUid()).document()
-        document.set(mapOf("type" to type.name, "quantity" to quantity,
-            "unit" to unit, "comment" to comment, "createdAt" to FieldValue.serverTimestamp())).await()
-        return document.id
+        val key = Draft(currentUid(), type, quantity, unit, comment)
+        val (id, task) = enqueue(key)
+        task.await()
+        return id
+    }
+
+    // Leaving the form cancels await(), but Firestore keeps the write queued.
+    private data class Draft(
+        val uid: String, val type: WasteType, val quantity: Int, val unit: String, val comment: String
+    )
+
+    private val pending = mutableMapOf<Draft, Pair<String, Task<Void>>>()
+
+    @Synchronized
+    private fun enqueue(draft: Draft): Pair<String, Task<Void>> {
+        pending[draft]?.let { return it }
+        val document = collection(draft.uid).document()
+        val task = document.set(
+            mapOf(
+                "type" to draft.type.name,
+                "quantity" to draft.quantity,
+                "unit" to draft.unit,
+                "comment" to draft.comment,
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+        )
+        val write = document.id to task
+        pending[draft] = write
+        task.addOnCompleteListener { synchronized(this) { pending.remove(draft) } }
+        return write
     }
 
     override suspend fun editComment(id: String, comment: String) {

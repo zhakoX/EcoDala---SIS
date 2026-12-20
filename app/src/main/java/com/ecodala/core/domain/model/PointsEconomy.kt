@@ -36,3 +36,10 @@ data class MonthlyImpact(
     val challengeRewards: Int,
     val achievementBonuses: Int
 )
+
+/** All derived values belong to the same user and the same history revision. */
+class RecyclingProgress(val entries: List<WasteSubmission>) {
+    val rewards = RecyclingChallenges.rewards(entries)
+    val totalPoints = entries.sumOf { it.earnedPoints } + rewards.sumOf { it.points }
+    val rating = EcoRatingCalculator.calculate(totalPoints)
+}

@@ -45,11 +45,12 @@ internal fun draftBack(
     dirty: Boolean,
     busy: Boolean,
     back: () -> Unit,
-    discard: () -> Unit = {}
+    discard: () -> Unit = {},
+    message: Int = R.string.discard_draft
 ): () -> Unit {
     val guard = LocalDraftGuard.current
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val ask = confirmation(R.string.discard_draft) {
+    val ask = confirmation(message) {
         if (!busy) {
             discard()
             (pending ?: back)()

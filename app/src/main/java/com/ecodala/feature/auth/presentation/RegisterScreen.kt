@@ -295,7 +295,7 @@ fun RegisterScreen(
         }
 
         pendingSocialProvider?.let { provider ->
-            SocialSignUpDemoDialog(
+            ProviderStatusDialog(
                 provider = provider,
                 onDismiss = { pendingSocialProvider = null },
                 onContinue = {
@@ -340,7 +340,7 @@ private fun RegisterTopBar(
         IconButton(onClick = onBackClick) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
                 tint = EcoGreen
             )
         }
@@ -582,20 +582,16 @@ private fun TermsPrivacyBottomSheet(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "EcoDala stores demo profile, eco points, submissions and local preferences to provide recycling progress, rankings and challenges.",
+                text = androidx.compose.ui.res.stringResource(R.string.account_data_info),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
-                text = "Location is used only to show nearby recycling points and build routes when you allow it. Camera access is used for waste scanner and photo confirmation.",
+                text = androidx.compose.ui.res.stringResource(R.string.permission_info),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyMedium
             )
-            Text(
-                text = "You can change permissions from Android settings at any time. Backend sync can be added later with secure authentication.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
+
             Button(
                 onClick = onAccept,
                 modifier = Modifier
@@ -675,7 +671,7 @@ private fun SocialButton(
 }
 
 @Composable
-private fun SocialSignUpDemoDialog(
+private fun ProviderStatusDialog(
     provider: SocialAuthProvider,
     onDismiss: () -> Unit,
     onContinue: () -> Unit
@@ -685,10 +681,7 @@ private fun SocialSignUpDemoDialog(
         SocialAuthProvider.Google -> "Google"
         SocialAuthProvider.Apple -> "Apple"
     }
-    val providerEmail = when (provider) {
-        SocialAuthProvider.Google -> "google.user@ecodala.com"
-        SocialAuthProvider.Apple -> "apple.user@ecodala.com"
-    }
+
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -718,21 +711,15 @@ private fun SocialSignUpDemoDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "EcoDala will create a demo account using this $providerName profile.",
+                    text = androidx.compose.ui.res.stringResource(com.ecodala.R.string.provider_unavailable, providerName),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = providerEmail,
-                    color = EcoGreen,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onContinue) {
-                Text(text = strings.continueAction, color = EcoGreen, fontWeight = FontWeight.Bold)
+                Text(text = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_retry), color = EcoGreen, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

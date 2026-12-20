@@ -8,10 +8,9 @@ class ObserveChallenges(private val repository: SubmissionRepository) {
     operator fun invoke() = repository.observe().map { RecyclingChallenges.current(it) }
 }
 
-class ObserveTree(private val repository: SubmissionRepository) {
-    operator fun invoke() = repository.observe().map { entries ->
-        val points = entries.sumOf { it.earnedPoints } + RecyclingChallenges.rewards(entries).sumOf { it.points }
-        buildTreeFromPoints(points) to entries.isEmpty()
+class ObserveTree(private val repository: com.ecodala.core.domain.repository.PointsEconomyRepository) {
+    operator fun invoke() = repository.observe().map { progress ->
+        buildTreeFromPoints(progress.totalPoints) to progress.entries.isEmpty()
     }
 
     fun preview(level: Int) = buildTreeFromPoints(

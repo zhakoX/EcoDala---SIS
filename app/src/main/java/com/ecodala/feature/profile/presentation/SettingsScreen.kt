@@ -230,12 +230,12 @@ private fun SettingsTopBar(
             onClick = onBackClick,
             modifier = Modifier.align(Alignment.CenterStart)
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = EcoGreen)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back), tint = MaterialTheme.colorScheme.primary)
         }
 
         Text(
             text = LocalEcoStrings.current.settings,
-            color = EcoGreen,
+            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
@@ -243,7 +243,7 @@ private fun SettingsTopBar(
         Icon(
             imageVector = Icons.Filled.Settings,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .padding(end = 18.dp)
@@ -329,7 +329,7 @@ private fun StaticSettingRow(
     ) {
         Text(
             text = LocalEcoStrings.current.open,
-            color = EcoGreen,
+            color = MaterialTheme.colorScheme.primary,
             fontWeight = FontWeight.Bold
         )
     }
@@ -355,7 +355,7 @@ private fun UnitSettingRow(
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("kg", "pcs").forEach { unit ->
                 Text(
-                    text = unit,
+                    text = com.ecodala.core.ui.components.unitLabel(unit),
                     modifier = Modifier
                         .clip(RoundedCornerShape(16.dp))
                         .background(
@@ -365,7 +365,7 @@ private fun UnitSettingRow(
                         )
                         .clickable { onUnitSelected(unit) }
                         .padding(horizontal = 12.dp, vertical = 7.dp),
-                    color = if (selectedUnit == unit) Color.White else EcoGreen,
+                    color = if (selectedUnit == unit) Color.White else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -409,7 +409,7 @@ private fun LanguageSettingRow(
                         )
                         .clickable { onLanguageSelected(tag) }
                         .padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = if (selectedLanguageTag == tag) Color.White else EcoGreen,
+                    color = if (selectedLanguageTag == tag) Color.White else MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -442,7 +442,7 @@ private fun SettingRowBase(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = EcoGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(21.dp)
             )
         }
@@ -480,7 +480,7 @@ private fun InfoCard(darkMode: Boolean) {
         Icon(
             imageVector = Icons.Filled.Info,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(21.dp)
         )
         Spacer(modifier = Modifier.size(10.dp))

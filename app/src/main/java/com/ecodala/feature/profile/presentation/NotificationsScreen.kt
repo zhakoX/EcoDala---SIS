@@ -63,9 +63,12 @@ fun NotificationsRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     if (uiState.loading || uiState.failed || uiState.notifications.isEmpty()) {
-        com.ecodala.core.ui.components.DataStatus(
-            uiState.loading, if (uiState.failed) "Error" else null, true, viewModel::retry
-        )
+        Column(modifier.fillMaxSize().statusBarsPadding()) {
+            NotificationsTopBar(onBackClick)
+            com.ecodala.core.ui.components.DataStatus(
+                uiState.loading, if (uiState.failed) "Error" else null, true, viewModel::retry
+            )
+        }
         return
     }
     NotificationsScreen(
@@ -148,7 +151,7 @@ private fun NotificationsTopBar(onBackClick: () -> Unit) {
             onClick = onBackClick,
             modifier = Modifier.align(Alignment.CenterStart)
         ) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = EcoGreen)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back), tint = EcoGreen)
         }
 
         Text(
@@ -206,7 +209,7 @@ private fun NotificationSummaryCard(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(Color.White.copy(alpha = 0.18f))
-                    .clickable(onClick = onMarkAllReadClick)
+                    .clickable(enabled = unreadCount > 0, onClick = onMarkAllReadClick)
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,

@@ -2,7 +2,7 @@ package com.ecodala
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ecodala.core.data.repository.SubmissionRepository
+import com.ecodala.core.data.repository.FirestoreSubmissionRepository
 import com.ecodala.core.domain.model.WasteType
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
@@ -55,8 +55,8 @@ class FirebaseAcceptanceTest {
             assertNull(owner.currentUser)
             assertEquals(uid, owner.signInWithEmailAndPassword(emailA, passwordA).await().user?.uid)
             assertEquals(uid, reader.signInWithEmailAndPassword(emailA, passwordA).await().user?.uid)
-            val submissions = SubmissionRepository(owner, db)
-            val observed = SubmissionRepository(reader, readerDb)
+            val submissions = FirestoreSubmissionRepository(owner, db)
+            val observed = FirestoreSubmissionRepository(reader, readerDb)
             val edited = "Updated $runId"
             withTimeout(90000) {
                 val live = async(start = CoroutineStart.UNDISPATCHED) {

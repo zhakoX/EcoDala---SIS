@@ -51,7 +51,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -80,10 +79,14 @@ fun HomeRoute(
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(viewModel) {
+        viewModel.refreshUser()
+        onPauseOrDispose { }
+    }
 
     androidx.compose.foundation.layout.Column(modifier) {
         com.ecodala.core.ui.components.DataStatus(
-            uiState.isLoading, uiState.errorMessage, uiState.ecoPoints == 0 && uiState.achievements.isEmpty(), viewModel::loadPointsEconomy
+            uiState.isLoading, uiState.errorMessage, false, viewModel::loadPointsEconomy
         )
         if (!uiState.isLoading && uiState.errorMessage == null) {
             HomeScreen(
@@ -122,9 +125,9 @@ fun HomeScreen(
     val strings = LocalEcoStrings.current
     val compactHeight = isCompactHeight()
     val extraCompactHeight = isExtraCompactHeight()
-    val horizontalPadding = horizontalScreenPadding(regular = 20.dp, compact = 16.dp)
-    val pageTopPadding = if (compactHeight) 14.dp else 20.dp
-    val smallGap = if (compactHeight) 12.dp else 20.dp
+    val horizontalPadding = horizontalScreenPadding(regular = 16.dp, compact = 16.dp)
+    val pageTopPadding = if (compactHeight) 8.dp else 12.dp
+    val smallGap = if (compactHeight) 12.dp else 16.dp
     val sectionGap = if (compactHeight) 16.dp else 24.dp
 
     Surface(
@@ -160,12 +163,23 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(smallGap))
 
+            androidx.compose.material3.Button(
+                onClick = onSubmitClick,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(Icons.Filled.AddCircleOutline, null)
+                Spacer(Modifier.size(8.dp))
+                Text(strings.submitWaste, style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(smallGap))
+
             MonthlyImpactCard(
                 points = uiState.thisMonthPoints,
                 recycledKg = uiState.thisMonthKg,
                 submissions = uiState.thisMonthSubmissions,
                 streakDays = uiState.streakDays,
-                nextRewardPoints = uiState.nextStreakRewardPoints
+                bestStreakDays = uiState.longestStreakDays
             )
 
             Spacer(modifier = Modifier.height(smallGap))
@@ -181,7 +195,7 @@ fun HomeScreen(
 
             Text(
                 text = strings.quickActions,
-                color = EcoPalette.Neutral38,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = EcoTypeScale.Size12,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.2.sp
@@ -213,7 +227,7 @@ private fun MonthlyImpactCard(
     recycledKg: Double,
     submissions: Int,
     streakDays: Int,
-    nextRewardPoints: Int
+    bestStreakDays: Int
 ) {
     val strings = LocalEcoStrings.current
 
@@ -237,7 +251,7 @@ private fun MonthlyImpactCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = strings.streakSummary(streakDays, nextRewardPoints),
+                        text = strings.streakSummary(streakDays, bestStreakDays),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Medium
@@ -252,7 +266,7 @@ private fun MonthlyImpactCard(
                     Icon(
                         imageVector = Icons.Filled.Whatshot,
                         contentDescription = null,
-                        tint = EcoGreen,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -302,7 +316,7 @@ private fun ImpactMetric(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.height(5.dp))
@@ -359,17 +373,12 @@ private fun HomeHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Notifications,
-                        contentDescription = "Notifications",
-                        tint = EcoGreen,
+                        contentDescription = LocalEcoStrings.current.notifications,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp)
                     )
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(10.dp)
-                        .background(EcoPalette.Red55, CircleShape)
-                )
+
             }
         }
     }
@@ -397,7 +406,7 @@ private fun HomeLanguageSwitcher(
                     .clip(RoundedCornerShape(15.dp))
                     .background(if (selectedLanguageTag == tag) EcoGreen else Color.Transparent)
                     .clickable { onLanguageSelected(tag) }
-                    .padding(horizontal = 8.dp, vertical = 5.dp),
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
                 color = if (selectedLanguageTag == tag) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold
@@ -599,8 +608,8 @@ private fun VirtualTreeCard(
                 )
                 Spacer(modifier = Modifier.height(7.dp))
                 Text(
-                    text = strings.progressToLevel(progressPercent, level + 1),
-                    color = EcoPalette.Neutral41,
+                    text = if (level >= com.ecodala.core.domain.model.EcoRatingCalculator.MaxLevel) strings.level(level) else strings.progressToLevel(progressPercent, level + 1),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -610,7 +619,7 @@ private fun VirtualTreeCard(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(4.dp)),
-                    color = EcoGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             }
@@ -673,7 +682,7 @@ private fun QuickActionItem(
     compactHeight: Boolean,
     onClick: () -> Unit
 ) {
-    val iconBoxSize = if (compactHeight) 46.dp else 54.dp
+    val iconBoxSize = if (compactHeight) 48.dp else 56.dp
     val iconSize = if (compactHeight) 21.dp else 24.dp
 
     Column(
@@ -683,13 +692,13 @@ private fun QuickActionItem(
         Box(
             modifier = Modifier
                 .size(iconBoxSize)
-                .background(Color.White, CircleShape),
+                .background(MaterialTheme.colorScheme.surfaceVariant, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = EcoGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(iconSize)
             )
         }
@@ -730,7 +739,7 @@ private fun RecentAchievementsCard(
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Open achievements",
+                    contentDescription = LocalEcoStrings.current.myAchievements,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

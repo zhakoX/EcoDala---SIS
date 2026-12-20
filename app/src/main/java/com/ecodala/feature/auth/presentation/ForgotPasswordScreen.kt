@@ -190,7 +190,7 @@ private fun ForgotPasswordTopBar(onBackClick: () -> Unit) {
         IconButton(onClick = onBackClick) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
                 tint = EcoGreen
             )
         }

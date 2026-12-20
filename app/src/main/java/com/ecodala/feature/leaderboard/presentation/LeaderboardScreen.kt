@@ -26,7 +26,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Spa
-import androidx.compose.material.icons.automirrored.filled.TrendingUp
+import com.ecodala.core.domain.model.Faculty
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -39,17 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -76,8 +71,12 @@ fun LeaderboardRoute(
     LeaderboardScreen(
         entries = state.rankings.students,
         faculties = state.rankings.faculties,
-        loading = state.loading,
-        failed = state.failed,
+        loading = state.rankings.loading,
+        failed = state.rankings.failed,
+        faculty = state.rankings.myFaculty,
+        saving = state.saving,
+        saveFailed = state.saveFailed,
+        onFaculty = viewModel::selectFaculty,
         onRetry = viewModel::retry,
         onBackClick = onBackClick,
         modifier = modifier
@@ -92,9 +91,13 @@ fun LeaderboardScreen(
     modifier: Modifier = Modifier,
     loading: Boolean = false,
     failed: Boolean = false,
+    faculty: Faculty? = null,
+    saving: Boolean = false,
+    saveFailed: Boolean = false,
+    onFaculty: (Faculty?) -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
-    var selectedGroup by remember { mutableStateOf("Students") }
+    var selectedGroup by rememberSaveable { mutableStateOf("Students") }
     val sortedEntries = entries.sortedBy { it.rank }
     val topEntries = sortedEntries.take(3)
     val listEntries = sortedEntries.drop(3)
@@ -132,6 +135,11 @@ fun LeaderboardScreen(
 
                 Spacer(modifier = Modifier.height(if (compactHeight) 10.dp else 18.dp))
 
+                entries.firstOrNull { it.isCurrentUser }?.let { me ->
+                    MyRankingCard(me, entries.size, faculty, saving, saveFailed, onFaculty)
+                    Spacer(Modifier.height(16.dp))
+                }
+
                 if (failed) {
                     Text(stringResource(R.string.rank_error))
                     androidx.compose.material3.TextButton(onClick = onRetry) { Text(stringResource(R.string.rank_retry)) }
@@ -139,13 +147,13 @@ fun LeaderboardScreen(
                     Text(stringResource(R.string.rank_loading))
                 } else if ((selectedGroup == "Students" && entries.isEmpty()) ||
                     (selectedGroup != "Students" && faculties.isEmpty())) {
-                    Text(stringResource(R.string.rank_empty))
+                    Text(stringResource(if (selectedGroup == "Students") R.string.rank_empty else R.string.rank_faculty_empty))
                 } else if (selectedGroup == "Students") {
                     PodiumSection(entries = topEntries, compactHeight = compactHeight)
 
                     Spacer(modifier = Modifier.height(if (compactHeight) 14.dp else 26.dp))
 
-                    LeaderboardList(entries = listEntries, compactHeight = compactHeight)
+                    if (listEntries.isNotEmpty()) LeaderboardList(entries = listEntries, compactHeight = compactHeight)
                 } else {
                     FacultyLeaderboardContent(faculties = faculties)
                 }
@@ -172,7 +180,7 @@ private fun LeaderboardTopBar(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
                 tint = EcoGreen
             )
         }
@@ -239,61 +247,37 @@ private fun PodiumSection(
     entries: List<LeaderboardEntry>,
     compactHeight: Boolean
 ) {
-    val first = entries.getOrNull(0)
-    val second = entries.getOrNull(1)
-    val third = entries.getOrNull(2)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(if (compactHeight) 206.dp else 246.dp)
+    val order = if (entries.size == 1) listOf(0) else listOf(1, 0, 2)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.Bottom
     ) {
-        val sideAvatar = if (compactHeight) 58.dp else 66.dp
-        val centerAvatar = if (compactHeight) 72.dp else 82.dp
-
-        Row(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(if (compactHeight) 92.dp else 110.dp)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            PodiumBlock(modifier = Modifier.weight(1f), height = if (compactHeight) 70.dp else 84.dp, color = MaterialTheme.colorScheme.surfaceVariant)
-            PodiumBlock(modifier = Modifier.weight(1f), height = if (compactHeight) 104.dp else 122.dp, color = EcoPalette.Yellow65)
-            PodiumBlock(modifier = Modifier.weight(1f), height = if (compactHeight) 70.dp else 84.dp, color = MaterialTheme.colorScheme.surfaceVariant)
-        }
-
-        second?.let {
-            PodiumUser(
-                entry = it,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(start = 22.dp, top = if (compactHeight) 38.dp else 48.dp),
-                avatarSize = sideAvatar,
-                accentColor = EcoPalette.Neutral76
-            )
-        }
-        first?.let {
-            PodiumUser(
-                entry = it,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 0.dp),
-                avatarSize = centerAvatar,
-                accentColor = EcoPalette.Yellow50,
-                showCrown = true
-            )
-        }
-        third?.let {
-            PodiumUser(
-                entry = it,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(end = 14.dp, top = if (compactHeight) 54.dp else 66.dp),
-                avatarSize = sideAvatar,
-                accentColor = EcoPalette.Orange58
-            )
+        for (index in order) {
+            val entry = entries.getOrNull(index) ?: continue
+            val gold = index == 0
+            val accent = when (index) {
+                0 -> EcoPalette.Yellow50
+                1 -> EcoPalette.Neutral76
+                else -> EcoPalette.Orange58
+            }
+            Column(
+                modifier = Modifier.weight(1f).padding(horizontal = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                PodiumUser(
+                    entry = entry,
+                    avatarSize = if (gold) 74.dp else 58.dp,
+                    accentColor = accent,
+                    showCrown = gold
+                )
+                Spacer(Modifier.height(10.dp))
+                PodiumBlock(
+                    modifier = Modifier.fillMaxWidth(),
+                    height = (if (compactHeight) 30.dp else 62.dp) - (index * 12).dp,
+                    color = if (gold) EcoPalette.Yellow65 else MaterialTheme.colorScheme.surfaceVariant
+                )
+            }
         }
     }
 }
@@ -337,7 +321,7 @@ private fun PodiumUser(
             AvatarCircle(
                 name = entry.name,
                 size = avatarSize,
-                borderColor = accentColor
+                borderColor = if (entry.isCurrentUser) MaterialTheme.colorScheme.primary else accentColor
             )
             RankBadge(rank = entry.rank, color = accentColor)
         }
@@ -345,7 +329,8 @@ private fun PodiumUser(
         Spacer(modifier = Modifier.height(10.dp))
 
         Text(
-            text = entry.name,
+            text = if (entry.isCurrentUser) stringResource(R.string.rank_you) else entry.name,
+            maxLines = 1,
             color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold
@@ -369,7 +354,7 @@ private fun RankBadge(rank: Int, color: Color) {
     ) {
         Text(
             text = rank.toString(),
-            color = Color.White,
+            color = Color(0xFF17241C),
             fontSize = EcoTypeScale.Size10,
             fontWeight = FontWeight.Bold
         )
@@ -426,7 +411,7 @@ private fun FacultyLeaderboardContent(faculties: List<FacultyLeaderboardEntry>) 
 @Composable
 private fun FacultyHeroCard(
     leader: FacultyLeaderboardEntry,
-    totalPoints: Int,
+    totalPoints: Long,
     totalMembers: Int
 ) {
     Card(
@@ -441,7 +426,7 @@ private fun FacultyHeroCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = LocalEcoStrings.current.topFaculty,
                         color = Color.White.copy(alpha = 0.72f),
@@ -456,7 +441,7 @@ private fun FacultyHeroCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${LocalEcoStrings.current.points(leader.points)} • ${LocalEcoStrings.current.thisWeek(leader.weeklyGrowthPercent)}",
+                        text = stringResource(R.string.rank_points_total, leader.points),
                         color = Color.White.copy(alpha = 0.80f),
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -482,7 +467,7 @@ private fun FacultyHeroCard(
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 FacultyStatChip(
                     label = LocalEcoStrings.current.total,
-                    value = LocalEcoStrings.current.points(totalPoints),
+                    value = stringResource(R.string.rank_points_total, totalPoints),
                     icon = Icons.Filled.EmojiEvents,
                     modifier = Modifier.weight(1f)
                 )
@@ -545,7 +530,7 @@ private fun FacultyLeaderboardList(faculties: List<FacultyLeaderboardEntry>) {
     ) {
         Column {
             faculties.forEachIndexed { index, faculty ->
-                FacultyLeaderboardRow(faculty = faculty)
+                FacultyLeaderboardRow(faculty, faculties.first().points.coerceAtLeast(1).toFloat())
                 if (index != faculties.lastIndex) {
                     Box(
                         modifier = Modifier
@@ -561,8 +546,7 @@ private fun FacultyLeaderboardList(faculties: List<FacultyLeaderboardEntry>) {
 }
 
 @Composable
-private fun FacultyLeaderboardRow(faculty: FacultyLeaderboardEntry) {
-    val maxPoints = 8500f
+private fun FacultyLeaderboardRow(faculty: FacultyLeaderboardEntry, maxPoints: Float) {
 
     Row(
         modifier = Modifier
@@ -579,7 +563,7 @@ private fun FacultyLeaderboardRow(faculty: FacultyLeaderboardEntry) {
             fontWeight = FontWeight.Bold
         )
 
-        FacultyBadge(shortName = faculty.shortName, rank = faculty.rank)
+        FacultyBadge(shortName = faculty.name, rank = faculty.rank)
 
         Spacer(modifier = Modifier.size(12.dp))
 
@@ -590,7 +574,7 @@ private fun FacultyLeaderboardRow(faculty: FacultyLeaderboardEntry) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = faculty.name,
+                    text = if (faculty.isCurrentFaculty) "${faculty.name} · ${stringResource(R.string.rank_you)}" else faculty.name,
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
@@ -627,20 +611,7 @@ private fun FacultyLeaderboardRow(faculty: FacultyLeaderboardEntry) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = EcoTypeScale.Size11
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                        contentDescription = null,
-                        tint = EcoGreen,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Text(
-                        text = " ${faculty.weeklyGrowthPercent}%",
-                        color = EcoGreen,
-                        fontSize = EcoTypeScale.Size11,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
+
             }
         }
     }
@@ -686,7 +657,7 @@ private fun LeaderboardRow(
     compactHeight: Boolean
 ) {
     val strings = LocalEcoStrings.current
-    val displayName = if (entry.isCurrentUser) strings.currentUserLeaderboardName else entry.name
+    val displayName = if (entry.isCurrentUser) stringResource(R.string.rank_you) else entry.name
 
     Row(
         modifier = Modifier
@@ -704,7 +675,7 @@ private fun LeaderboardRow(
         )
 
         AvatarCircle(
-            name = displayName,
+            name = entry.name,
             size = if (compactHeight) 36.dp else 42.dp,
             borderColor = if (entry.isCurrentUser) EcoGreen else Color.Transparent
         )
@@ -741,9 +712,12 @@ private fun AvatarCircle(
             .background(EcoPalette.Green88),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            drawAvatar(seed = name)
-        }
+        Text(
+            text = name.removePrefix("Eco-").take(2).uppercase(),
+            color = EcoPalette.Green11Variant2,
+            style = if (size > 48.dp) MaterialTheme.typography.titleLarge else MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold
+        )
         if (borderColor != Color.Transparent) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 drawCircle(
@@ -754,32 +728,6 @@ private fun AvatarCircle(
             }
         }
     }
-}
-
-private fun DrawScope.drawAvatar(seed: String) {
-    val hash = seed.fold(0) { acc, char -> acc + char.code }
-    val skin = listOf(EcoPalette.Orange62, EcoPalette.Orange39, EcoPalette.Orange57)[hash % 3]
-    val shirt = listOf(EcoPalette.Green27Variant2, EcoPalette.Green43Variant2, EcoPalette.Green19)[hash % 3]
-    drawCircle(
-        brush = Brush.verticalGradient(listOf(EcoPalette.Green28Variant3, EcoPalette.Green11Variant2)),
-        radius = size.minDimension / 2
-    )
-    drawCircle(
-        color = skin,
-        radius = size.minDimension * 0.18f,
-        center = Offset(size.width * 0.50f, size.height * 0.36f)
-    )
-    drawOval(
-        color = EcoPalette.Neutral10,
-        topLeft = Offset(size.width * 0.34f, size.height * 0.14f),
-        size = Size(size.width * 0.32f, size.height * 0.22f)
-    )
-    drawRoundRect(
-        color = shirt,
-        topLeft = Offset(size.width * 0.28f, size.height * 0.58f),
-        size = Size(size.width * 0.44f, size.height * 0.32f),
-        cornerRadius = CornerRadius(size.width * 0.14f)
-    )
 }
 
 @Preview(name = "Dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES, showBackground = true)

@@ -2,10 +2,6 @@
 
 import com.ecodala.core.ui.theme.EcoPalette
 import com.ecodala.core.ui.theme.EcoTypeScale
-import android.Manifest
-import android.content.pm.PackageManager
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,8 +13,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,11 +31,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Recycling
 import androidx.compose.material.icons.filled.Spa
@@ -62,35 +58,17 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import org.koin.androidx.compose.koinViewModel
-import com.ecodala.core.domain.model.RecyclingPoint
 import com.ecodala.core.domain.model.WasteType
 import com.ecodala.core.localization.LocalEcoStrings
-import com.ecodala.core.localization.acceptedByEcodalaPoints
-import com.ecodala.core.localization.aiScannerUnavailable
-import com.ecodala.core.localization.approvedPoints
-import com.ecodala.core.localization.cameraCaptureFailed
-import com.ecodala.core.localization.clear
-import com.ecodala.core.localization.confidencePercent
-import com.ecodala.core.localization.nearestAcceptedPoint
-import com.ecodala.core.localization.recyclable
 import com.ecodala.core.localization.submissionFailed
-import com.ecodala.core.localization.submitCaptureAndScan
-import com.ecodala.core.localization.submitFrameHint
 import com.ecodala.core.localization.submitPhotoAttached
-import com.ecodala.core.localization.submitPhotoScanSubtitle
-import com.ecodala.core.localization.submitPhotoUploadSubtitle
-import com.ecodala.core.localization.submitScanningWaste
-import com.ecodala.core.localization.submittedForReview
 import com.ecodala.core.localization.submittingWaste
 import com.ecodala.core.ui.components.EcoFormError
-import com.ecodala.core.ui.components.EcoCameraCapturePanel
 import com.ecodala.core.ui.theme.EcoDalaTheme
 import com.ecodala.core.ui.theme.EcoGreen
 
@@ -104,8 +82,15 @@ fun SubmitWasteRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val guardedBack = com.ecodala.core.navigation.draftBack(
-        viewModel.dirty(uiState), uiState.isSubmitting, onBackClick, viewModel::resetDraft
+        dirty = uiState.isSubmitting || viewModel.dirty(uiState),
+        busy = false,
+        back = onBackClick,
+        discard = { if (!uiState.isSubmitting) viewModel.resetDraft() },
+        message = if (uiState.isSubmitting) com.ecodala.R.string.leave_pending else com.ecodala.R.string.discard_draft
     )
+    androidx.compose.runtime.LaunchedEffect(uiState.submitted) {
+        if (uiState.submitted) onSubmitClick()
+    }
 
     SubmitWasteScreen(
         uiState = uiState,
@@ -117,9 +102,7 @@ fun SubmitWasteRoute(
         onOpenCamera = onOpenCamera,
         onRemovePhoto = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.confirm_remove, viewModel::removePhoto),
         onBackClick = guardedBack,
-        onSubmitClick = {
-            viewModel.submitWaste(onSuccess = onSubmitClick)
-        },
+        onSubmitClick = viewModel::submitWaste,
         modifier = modifier
     )
 }
@@ -140,24 +123,35 @@ fun SubmitWasteScreen(
 ) {
     val strings = LocalEcoStrings.current
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Box(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
                 .imePadding()
         ) {
-            SubmitTopBar(onBackClick = onBackClick)
+            val compactInput = LocalConfiguration.current.screenHeightDp < 480 &&
+                WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            if (!compactInput) SubmitTopBar(onBackClick = onBackClick)
+            if (uiState.isSubmitting) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                    Text(strings.submittingWaste, style = MaterialTheme.typography.titleMedium)
+                    Text(androidx.compose.ui.res.stringResource(com.ecodala.R.string.sync_wait))
+                }
+                return@Column
+            }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(top = 18.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(18.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 FormSection {
                     FieldLabel(strings.wasteType)
@@ -170,7 +164,7 @@ fun SubmitWasteScreen(
                 FormSection {
                     FieldLabel(strings.quantity)
                     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-                        val compact = maxWidth < 370.dp
+                        val compact = maxWidth < 320.dp
                         @Composable
                         fun QuantityControls(controlModifier: Modifier) {
                             QuantityStepper(uiState.quantity, onQuantityDecrease, onQuantityIncrease, controlModifier)
@@ -205,34 +199,33 @@ fun SubmitWasteScreen(
                     )
                 }
 
-                Button(
-                    onClick = onSubmitClick,
-                    enabled = !uiState.isSubmitting,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = EcoPalette.Green36,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(
-                        text = if (uiState.isSubmitting) strings.submittingWaste else strings.submitWithPoints(uiState.rewardPoints),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Icon(
-                        imageVector = Icons.Filled.Spa,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
                 if (uiState.submitFailed) EcoFormError(strings.submissionFailed)
             }
-        }
-
+            if (!compactInput) Button(
+                onClick = onSubmitClick,
+                enabled = !uiState.isSubmitting,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .heightIn(min = 52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = EcoPalette.Green36,
+                    contentColor = Color.White
+                )
+            ) {
+                Text(
+                    text = strings.submitWithPoints(uiState.rewardPoints),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.size(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.Spa,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
@@ -242,7 +235,7 @@ private fun SubmitTopBar(onBackClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(68.dp)
+            .height(56.dp)
             .background(MaterialTheme.colorScheme.surface),
         contentAlignment = Alignment.Center
     ) {
@@ -252,7 +245,7 @@ private fun SubmitTopBar(onBackClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -273,7 +266,7 @@ private fun FormSection(content: @Composable ColumnScope.() -> Unit) {
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surface)
-            .padding(16.dp),
+            .padding(4.dp),
         content = content
     )
 }
@@ -375,7 +368,7 @@ private fun UnitSelector(
     var expanded by remember { mutableStateOf(false) }
     Box(modifier = modifier) {
         SelectBox(
-            label = selectedUnit,
+            label = com.ecodala.core.ui.components.unitLabel(selectedUnit),
             onClick = { expanded = true },
             modifier = Modifier.fillMaxWidth()
         )
@@ -385,7 +378,7 @@ private fun UnitSelector(
         ) {
             listOf("kg", "pcs", "bag").forEach { unit ->
                 DropdownMenuItem(
-                    text = { Text(unit) },
+                    text = { Text(com.ecodala.core.ui.components.unitLabel(unit)) },
                     onClick = {
                         onUnitSelected(unit)
                         expanded = false
@@ -437,7 +430,7 @@ private fun PhotoUploadBox(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(148.dp)
+                .heightIn(min = 124.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .dashedBorder(EcoPalette.Green65, 12.dp)
@@ -489,7 +482,7 @@ private fun CommentBox(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(108.dp)
+            .height(96.dp)
             .clip(RoundedCornerShape(10.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(16.dp)

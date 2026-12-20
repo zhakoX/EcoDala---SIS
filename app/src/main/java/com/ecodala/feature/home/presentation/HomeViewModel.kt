@@ -1,5 +1,8 @@
 package com.ecodala.feature.home.presentation
 
+import kotlinx.coroutines.flow.catch
+import com.ecodala.core.domain.model.RecyclingProgress
+import com.ecodala.core.domain.repository.PointsEconomyRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ecodala.core.domain.model.EcoRatingCalculator
@@ -29,7 +32,7 @@ data class HomeUiState(
     val challengePoints: Int = 0,
     val achievementBonusPoints: Int = 0,
     val streakDays: Int = 0,
-    val nextStreakRewardPoints: Int = 0,
+    val longestStreakDays: Int = 0,
     val achievements: List<HomeAchievementUi> = emptyList(),
     val selectedLanguageTag: String = "en",
     val isLoading: Boolean = true,
@@ -39,17 +42,26 @@ data class HomeUiState(
 data class HomeAchievementUi(val title: String, val subtitle: String, val iconName: String)
 
 class HomeViewModel(
+    private val economy: PointsEconomyRepository,
     private val auth: AuthRepository,
     private val getPointsWalletUseCase: GetPointsWalletUseCase,
     private val getMonthlyImpactUseCase: GetMonthlyImpactUseCase,
     private val getStreakSummaryUseCase: GetStreakSummaryUseCase,
     private val getAchievementProgressUseCase: GetAchievementProgressUseCase,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val rankings: com.ecodala.core.domain.repository.RankingsRepository
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    private var observer: kotlinx.coroutines.Job? = null
+
     init {
+        viewModelScope.launch {
+            rankings.observe().collect { table ->
+                _uiState.update { it.copy(globalRank = table.me?.rank ?: 0) }
+            }
+        }
         viewModelScope.launch {
             settingsRepository.settings.collect { settings ->
                 _uiState.update { it.copy(selectedLanguageTag = settings.appLanguageTag) }
@@ -58,49 +70,57 @@ class HomeViewModel(
         loadPointsEconomy()
     }
 
+    fun refreshUser() {
+        val user = auth.currentUser() ?: return
+        _uiState.update { it.copy(userName = user.fullName) }
+    }
+
     fun setAppLanguage(languageTag: String) {
         settingsRepository.update { it.copy(appLanguageTag = languageTag) }
     }
 
     fun loadPointsEconomy() {
-        viewModelScope.launch {
-            val user = auth.currentUser()
-            if (user == null) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Sign in to load your account.") }
-                return@launch
-            }
-            _uiState.update { it.copy(userName = user.fullName, globalRank = user.globalRank, isLoading = true, errorMessage = null) }
-            val walletResult = getPointsWalletUseCase(user.id)
-            val impactResult = getMonthlyImpactUseCase(user.id)
-            val streakResult = getStreakSummaryUseCase(user.id)
-            val achievementsResult = getAchievementProgressUseCase(user.id)
-            val wallet = walletResult.getOrNull()
-            val impact = impactResult.getOrNull()
-            val streak = streakResult.getOrNull()
-            val achievements = achievementsResult.getOrNull()
-            _uiState.update { state ->
-                val fallback = EcoRatingCalculator.calculate(state.ecoPoints)
-                state.copy(
-                    ecoPoints = wallet?.totalPoints ?: state.ecoPoints,
-                    level = wallet?.level ?: fallback.level,
-                    ratingTitle = wallet?.ratingTitle ?: fallback.title,
-                    pointsToNextLevel = wallet?.pointsToNextLevel ?: fallback.pointsToNextLevel,
-                    treeProgressPercent = wallet?.progressToNextLevelPercent ?: fallback.progressPercent,
-                    thisMonthPoints = wallet?.thisMonthPoints ?: state.thisMonthPoints,
-                    challengePoints = wallet?.challengePoints ?: state.challengePoints,
-                    achievementBonusPoints = wallet?.achievementBonusPoints ?: state.achievementBonusPoints,
-                    thisMonthKg = impact?.recycledKg ?: state.thisMonthKg,
-                    thisMonthSubmissions = impact?.submissions ?: state.thisMonthSubmissions,
-                    streakDays = streak?.currentDays ?: state.streakDays,
-                    nextStreakRewardPoints = streak?.nextRewardPoints ?: state.nextStreakRewardPoints,
-                    achievements = achievements?.filter { it.isUnlocked }?.take(3)?.map {
-                        HomeAchievementUi(it.title, "+${it.bonusPoints} pts - ${it.unlockedAt.orEmpty()}", it.iconName)
-                    } ?: state.achievements,
-                    isLoading = false,
-                    errorMessage = listOf(walletResult, impactResult, streakResult, achievementsResult)
-                        .firstNotNullOfOrNull { it.exceptionOrNull()?.let { error -> error.message ?: "Error" } }
-                )
-            }
+        observer?.cancel()
+        observer = viewModelScope.launch {
+            economy.observe()
+                .catch { error ->
+                    _uiState.update { it.copy(isLoading = false, errorMessage = error.message ?: "Error") }
+                }
+                .collect { refreshSummary(it) }
+        }
+    }
+
+    private fun refreshSummary(progress: RecyclingProgress) {
+        val user = auth.currentUser()
+        if (user == null) {
+            _uiState.update { it.copy(isLoading = false, errorMessage = "Sign in to load your account.") }
+            return
+        }
+        _uiState.update { it.copy(userName = user.fullName, isLoading = true, errorMessage = null) }
+        val impact = getMonthlyImpactUseCase(progress)
+        val wallet = getPointsWalletUseCase(progress, impact)
+        val streak = getStreakSummaryUseCase(progress)
+        val achievements = getAchievementProgressUseCase(progress)
+        _uiState.update { state ->
+            state.copy(
+                ecoPoints = wallet.totalPoints,
+                level = wallet.level,
+                ratingTitle = wallet.ratingTitle,
+                pointsToNextLevel = wallet.pointsToNextLevel,
+                treeProgressPercent = wallet.progressToNextLevelPercent,
+                thisMonthPoints = wallet.thisMonthPoints,
+                challengePoints = wallet.challengePoints,
+                achievementBonusPoints = wallet.achievementBonusPoints,
+                thisMonthKg = impact.recycledKg,
+                thisMonthSubmissions = impact.submissions,
+                streakDays = streak.currentDays,
+                longestStreakDays = streak.longestDays,
+                achievements = achievements.filter { it.isUnlocked }.take(3).map {
+                    HomeAchievementUi(it.title, it.unlockedAt.orEmpty(), it.iconName)
+                },
+                isLoading = false,
+                errorMessage = null
+            )
         }
     }
 }

@@ -3,9 +3,11 @@ package com.ecodala.di
 import com.ecodala.core.data.repository.DataStoreFacilityNotesRepository
 import com.ecodala.core.data.repository.DataStoreSettingsRepository
 import com.ecodala.core.data.repository.FirestorePointsRepository
+import com.ecodala.core.data.repository.MapSource
 import com.ecodala.core.data.repository.OsrmStreetRouteRepository
 import com.ecodala.core.data.repository.OverpassFacilitiesRepository
 import com.ecodala.core.data.repository.OverpassRecyclingPointsRepository
+import com.ecodala.core.data.repository.PointDatabase
 import com.ecodala.core.domain.repository.FacilitiesRepository
 import com.ecodala.core.domain.repository.FacilityNotesRepository
 import com.ecodala.core.domain.repository.PointsEconomyRepository
@@ -30,13 +32,14 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val appModule = module {
-    single {
-        androidx.room.Room.databaseBuilder(
-            androidContext(), com.ecodala.core.data.repository.PointDatabase::class.java, "points.db"
-        ).build()
+    single<PointDatabase> {
+        androidx.room.Room.databaseBuilder(androidContext(), PointDatabase::class.java, "points.db")
+            .addMigrations(com.ecodala.core.data.repository.mapMigration)
+            .build()
     }
-    single { get<com.ecodala.core.data.repository.PointDatabase>().points() }
-    single<RecyclingPointsRepository> { OverpassRecyclingPointsRepository(get(), get()) }
+    single { get<PointDatabase>().points() }
+    single { MapSource(get(), get(), get()) }
+    single<RecyclingPointsRepository> { OverpassRecyclingPointsRepository(get()) }
     single<FacilitiesRepository> { OverpassFacilitiesRepository(get()) }
     single<FacilityNotesRepository> { DataStoreFacilityNotesRepository(androidContext(), get(), get()) }
     single<SettingsRepository> { DataStoreSettingsRepository() }
@@ -50,10 +53,10 @@ val appModule = module {
     factory { ResetPasswordUseCase(get()) }
     factory { ResendVerificationUseCase(get()) }
     factory { UpdateProfileUseCase(get()) }
-    factory { GetPointsWalletUseCase(get()) }
-    factory { GetMonthlyImpactUseCase(get()) }
-    factory { GetStreakSummaryUseCase(get()) }
-    factory { GetAchievementProgressUseCase(get()) }
+    factory { GetPointsWalletUseCase() }
+    factory { GetMonthlyImpactUseCase() }
+    factory { GetStreakSummaryUseCase() }
+    factory { GetAchievementProgressUseCase() }
 
     viewModel { AchievementsViewModel(get(), get()) }
     viewModel { AuthViewModel(get(), get(), get(), get(), get()) }
@@ -61,14 +64,14 @@ val appModule = module {
     factory { com.ecodala.core.domain.usecase.ObserveChallenges(get()) }
     factory { com.ecodala.core.domain.usecase.ObserveTree(get()) }
     viewModel { ChallengesViewModel(get()) }
-    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { HomeViewModel(get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { LeaderboardViewModel(get()) }
     viewModel { FacilityDetailsViewModel(get(), get(), get()) }
     viewModel { ReportDetailsViewModel(get(), get()) }
     viewModel { MapViewModel(get(), get(), get(), get()) }
     viewModel { RecyclingPointDetailsViewModel(get(), get()) }
     viewModel { NotificationsViewModel(get()) }
-    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { RecyclingHistoryViewModel(get()) }
     viewModel { SettingsViewModel(get(), get()) }
     viewModel { SupportViewModel() }

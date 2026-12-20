@@ -81,7 +81,7 @@ fun VirtualTreeRoute(
 
     androidx.compose.foundation.layout.Column(modifier) {
         com.ecodala.core.ui.components.DataStatus(
-            uiState.isLoading, uiState.errorMessage, uiState.empty, viewModel::refresh
+            uiState.isLoading, uiState.errorMessage, false, viewModel::refresh
         )
         if (!uiState.isLoading && uiState.errorMessage == null) {
             VirtualTreeScreen(
@@ -126,6 +126,11 @@ fun VirtualTreeScreen(
                 LevelBadge(level = tree.level)
                 if (BuildConfig.DEBUG && onPreviewLevelSelected != null) {
                     Spacer(modifier = Modifier.height(14.dp))
+                    Text(
+                        androidx.compose.ui.res.stringResource(com.ecodala.R.string.tree_preview),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    Spacer(Modifier.height(8.dp))
                     LevelPreviewStrip(
                         selectedLevel = tree.level,
                         onLevelSelected = onPreviewLevelSelected
@@ -157,14 +162,14 @@ private fun TreeTopBar(onBackClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = EcoGreen
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
+                tint = MaterialTheme.colorScheme.primary
             )
         }
 
         Text(
             text = LocalEcoStrings.current.myEcoTree,
-            color = EcoGreen,
+            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
@@ -226,7 +231,7 @@ private fun LevelPreviewStrip(
                     .clip(RoundedCornerShape(18.dp))
                     .background(if (selected) EcoGreen else MaterialTheme.colorScheme.surface)
                     .clickable { onLevelSelected(level) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
                 color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
@@ -271,7 +276,7 @@ private fun ProgressCard(tree: VirtualTree) {
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Text(
-                text = if (maxLevel) LocalEcoStrings.current.progressToNextLevel(10) else LocalEcoStrings.current.progressToNextLevel(tree.level + 1),
+                text = if (maxLevel) LocalEcoStrings.current.level(10) else LocalEcoStrings.current.progressToNextLevel(tree.level + 1),
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold
@@ -285,7 +290,7 @@ private fun ProgressCard(tree: VirtualTree) {
                     .fillMaxWidth()
                     .height(8.dp)
                     .clip(RoundedCornerShape(8.dp)),
-                color = EcoGreen,
+                color = MaterialTheme.colorScheme.primary,
                 trackColor = MaterialTheme.colorScheme.surfaceVariant
             )
 
@@ -302,7 +307,7 @@ private fun ProgressCard(tree: VirtualTree) {
                 )
                 Text(
                     text = if (maxLevel) LocalEcoStrings.current.level(10) else LocalEcoStrings.current.xpToGo(tree.nextLevelXp - tree.currentXp),
-                    color = EcoGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     fontSize = EcoTypeScale.Size12,
                     fontWeight = FontWeight.Bold
                 )
@@ -351,7 +356,7 @@ private fun NextGoalCard(tree: VirtualTree) {
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
-                    text = if (maxLevel) LocalEcoStrings.current.collectXpGoal(0, 10)
+                    text = if (maxLevel) LocalEcoStrings.current.ecoRatingTitle(10)
                     else LocalEcoStrings.current.collectXpGoal(tree.nextLevelXp - tree.currentXp, tree.level + 1),
                     color = Color.White.copy(alpha = 0.72f),
                     style = MaterialTheme.typography.bodyMedium

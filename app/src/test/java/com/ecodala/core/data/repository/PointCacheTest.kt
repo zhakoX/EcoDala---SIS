@@ -9,35 +9,36 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PointCacheTest {
-    private val rows = MutableStateFlow(emptyList<PointEntity>())
+    private val rows = mutableMapOf<String, MapCache>()
     private val dao = object : PointDao() {
-        override fun observe() = rows
-        override suspend fun clear() { rows.value = emptyList() }
-        override suspend fun insert(rows: List<PointEntity>) { this@PointCacheTest.rows.value = rows }
+        override suspend fun cached(key: String) = rows[key]
+        override suspend fun save(row: MapCache) { rows[row.query] = row }
     }
     private var response: OverpassResponse? = null
-    private fun repository() = OverpassRecyclingPointsRepository(object : OverpassApi {
+    private fun source() = MapSource(object : OverpassApi {
         override suspend fun query(query: String) = response ?: throw IOException()
-    }, dao)
-
-    @Test fun mapsAllFields() {
-        for (types in listOf("", "Glass,Plastic")) {
-            val row = PointEntity("a", "B", "C", "123", "24h", 1.0, 2.0, 3.5, 400, types, 20)
-            assertEquals(row, row.toDomain().toEntity())
-        }
-    }
+    }, dao, com.squareup.moshi.Moshi.Builder().add(com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory()).build())
+    private fun repository() = OverpassRecyclingPointsRepository(source())
 
     @Test fun restoresAfterRestartAndReplacesOnSuccess() = runTest {
         assertTrue(runCatching { repository().loadPoints() }.exceptionOrNull() is IOException)
-        val node = OverpassElement("node", 1L, 43.2, 76.9, null, mapOf("recycling:glass" to "yes"))
-        response = OverpassResponse(listOf(node), null)
+        val node = OverpassElement("node", 1L, 43.2, 76.9, null, mapOf("amenity" to "recycling", "recycling:glass" to "yes"))
+        response = OverpassResponse(listOf(node, node), null)
         val fresh = repository().loadPoints()
         assertFalse(fresh.offline)
         assertTrue(WasteType.Glass in fresh.points.single().acceptedWasteTypes)
+        response = OverpassResponse(emptyList(), "timeout")
+        assertTrue(repository().loadPoints().offline)
+        assertTrue(runCatching { OverpassFacilitiesRepository(source()).toilets() }.isFailure)
+        response = OverpassResponse(emptyList(), null)
+        OverpassFacilitiesRepository(source()).toilets()
+        repository().loadPoints(com.ecodala.core.domain.repository.MapArea(
+            com.ecodala.core.domain.model.MapPosition(43.2, 76.9),
+            com.ecodala.core.domain.model.MapPosition(43.3, 77.0)))
         response = null
         assertEquals(fresh.copy(offline = true), repository().loadPoints())
         response = OverpassResponse(emptyList(), null)
         assertTrue(repository().loadPoints().points.isEmpty())
-        assertTrue(rows.value.isEmpty())
+        assertEquals(3, rows.size)
     }
 }

@@ -1,4 +1,4 @@
-﻿package com.ecodala.feature.challenges.presentation
+package com.ecodala.feature.challenges.presentation
 
 import com.ecodala.core.ui.theme.EcoTypeScale
 import com.ecodala.core.ui.theme.EcoPalette
@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -167,8 +166,8 @@ private fun ChallengesTopBar(onBackClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
-                tint = EcoGreen
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
+                tint = MaterialTheme.colorScheme.primary
             )
         }
 
@@ -205,7 +204,7 @@ private fun ChallengeTabs(
             ) {
                 Text(
                     text = LocalEcoStrings.current.challengeTypeName(tab),
-                    color = if (isSelected) EcoGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -213,7 +212,7 @@ private fun ChallengeTabs(
                 Box(
                     modifier = Modifier
                         .size(width = 38.dp, height = 3.dp)
-                        .background(if (isSelected) EcoGreen else Color.Transparent, RoundedCornerShape(3.dp))
+                        .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(3.dp))
                 )
             }
         }
@@ -271,7 +270,12 @@ private fun ChallengeCard(challenge: Challenge) {
                     Spacer(modifier = Modifier.size(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = challenge.title,
+                            text = when (challenge.id) {
+                                "daily" -> androidx.compose.ui.res.stringResource(com.ecodala.R.string.progress_daily)
+                                "weekly" -> androidx.compose.ui.res.stringResource(com.ecodala.R.string.progress_weekly)
+                                "plastic" -> androidx.compose.ui.res.stringResource(com.ecodala.R.string.progress_plastic)
+                                else -> challenge.title
+                            },
                             color = MaterialTheme.colorScheme.onSurface,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
@@ -293,7 +297,7 @@ private fun ChallengeCard(challenge: Challenge) {
                         .fillMaxWidth()
                         .height(7.dp)
                         .clip(RoundedCornerShape(8.dp)),
-                    color = EcoGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     trackColor = MaterialTheme.colorScheme.surfaceVariant
                 )
 
@@ -302,7 +306,7 @@ private fun ChallengeCard(challenge: Challenge) {
                 Text(
                     text = "${if (isCompleted) "✓ " else "+"}${LocalEcoStrings.current.points(challenge.rewardPoints)}",
                     modifier = Modifier.align(Alignment.End),
-                    color = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else EcoGreen,
+                    color = if (isLocked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -330,8 +334,8 @@ private fun ChallengeIcon(challenge: Challenge) {
             MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.onSurfaceVariant
         )
-        challenge.title.contains("Visit", ignoreCase = true) -> Triple(Icons.Filled.LocationOn, EcoGreen.copy(alpha = 0.16f), EcoGreen)
-        else -> Triple(Icons.Filled.Recycling, EcoGreen.copy(alpha = 0.16f), EcoGreen)
+        challenge.title.contains("Visit", ignoreCase = true) -> Triple(Icons.Filled.LocationOn, EcoGreen.copy(alpha = 0.16f), MaterialTheme.colorScheme.primary)
+        else -> Triple(Icons.Filled.Recycling, EcoGreen.copy(alpha = 0.16f), MaterialTheme.colorScheme.primary)
     }
 
     Box(
@@ -380,7 +384,7 @@ private fun StatusBadge(status: ChallengeStatus) {
         }
         Text(
             text = text,
-            color = if (status == ChallengeStatus.Active) EcoGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (status == ChallengeStatus.Active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = EcoTypeScale.Size11,
             fontWeight = FontWeight.Bold
         )

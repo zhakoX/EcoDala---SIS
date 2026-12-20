@@ -251,7 +251,7 @@ fun LoginScreen(
         }
 
         pendingSocialProvider?.let { provider ->
-            SocialAuthDemoDialog(
+            ProviderStatusDialog(
                 provider = provider,
                 onDismiss = { pendingSocialProvider = null },
                 onContinue = {
@@ -513,7 +513,7 @@ private fun SocialSignInButton(
 }
 
 @Composable
-private fun SocialAuthDemoDialog(
+private fun ProviderStatusDialog(
     provider: SocialAuthProvider,
     onDismiss: () -> Unit,
     onContinue: () -> Unit
@@ -523,10 +523,7 @@ private fun SocialAuthDemoDialog(
         SocialAuthProvider.Google -> "Google"
         SocialAuthProvider.Apple -> "Apple"
     }
-    val providerEmail = when (provider) {
-        SocialAuthProvider.Google -> "google.user@ecodala.com"
-        SocialAuthProvider.Apple -> "apple.user@ecodala.com"
-    }
+
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -543,21 +540,15 @@ private fun SocialAuthDemoDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "EcoDala will use this demo $providerName account for sign in.",
+                    text = androidx.compose.ui.res.stringResource(com.ecodala.R.string.provider_unavailable, providerName),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = providerEmail,
-                    color = EcoGreen,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = onContinue) {
-                Text(text = strings.continueAction, color = EcoGreen, fontWeight = FontWeight.Bold)
+                Text(text = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_retry), color = EcoGreen, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

@@ -40,5 +40,5 @@ val firebaseModule = module {
         )
     }
     single<SubmissionRepository> { FirestoreSubmissionRepository(get(), get()) }
-    single<RankingsRepository> { FirestoreRankingsRepository(get()) }
+    single<RankingsRepository>(createdAtStart = true) { FirestoreRankingsRepository(get(), get()) }
 }

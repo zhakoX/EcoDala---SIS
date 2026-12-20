@@ -94,6 +94,6 @@ class FirebaseAuthRepository(private val auth: FirebaseAuth?, private val analyt
 
     private fun FirebaseUser.toEcoUser() = EcoUser(
         id = uid, fullName = displayName.orEmpty(), email = email.orEmpty(),
-        ecoPoints = 0, globalRank = 0, level = 1, joinedAt = ""
+        ecoPoints = 0, globalRank = 0, level = 0, joinedAt = ""
     )
 }

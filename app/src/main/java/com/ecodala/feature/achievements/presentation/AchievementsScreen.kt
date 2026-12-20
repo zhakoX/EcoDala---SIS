@@ -153,7 +153,7 @@ private fun AchievementsTopBar(onBackClick: () -> Unit) {
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
                 tint = EcoGreen
             )
         }
@@ -332,7 +332,7 @@ private fun AchievementCard(
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Bold
                         )
-                        Text(
+                        if (achievement.bonusPoints > 0) Text(
                             text = "+${strings.points(achievement.bonusPoints)}",
                             color = EcoGreen,
                             style = MaterialTheme.typography.bodySmall,
@@ -359,7 +359,7 @@ private fun AchievementCard(
                             color = EcoPalette.Green48,
                             fontSize = EcoTypeScale.Size11
                         )
-                        Text(
+                        if (achievement.bonusPoints > 0) Text(
                             text = "+${strings.points(achievement.bonusPoints)}",
                             color = EcoPalette.Green48,
                             fontSize = EcoTypeScale.Size11,

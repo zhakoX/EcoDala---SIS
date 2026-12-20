@@ -4,16 +4,33 @@ service cloud.firestore {
     function owner(uid) {
       return request.auth != null && request.auth.uid == uid;
     }
+    // Signed-in directory. The path is the owner UID. No profile or submission fields.
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    function validRank(d) {
+      return d.keys().hasAll(['points', 'faculty'])
+        && d.keys().hasOnly(['points', 'faculty'])
+        && d.points is int && d.points >= 0 && d.points <= 2147483647
+        && d.faculty is string && d.faculty.size() <= 4
+        && d.faculty in ['', 'SITE', 'BS', 'KMA', 'ISE'];
+    }
+    match /leaderboard/{uid} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if owner(uid) && validRank(request.resource.data);
+    }
+
+    // Legacy read-only data for already installed clients.
     match /rankings/published {
       allow get: if request.auth != null;
     }
 
     match /users/{uid} {
       allow get: if owner(uid);
-      allow create, update: if owner(uid)
-        && request.resource.data.keys().hasOnly(['fcmToken'])
-        && request.resource.data.fcmToken is string
-        && request.resource.data.fcmToken.size() <= 4096;
+      function validUser(d) {
+        return d.keys().hasOnly(['fcmToken']) && d.fcmToken is string && d.fcmToken.size() <= 4096;
+      }
+      allow create, update: if owner(uid) && validUser(request.resource.data);
 
       match /submissions/{entryId} {
         function validEntry() {

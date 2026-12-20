@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -84,22 +85,28 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val dirty = uiState.isEditingProfile &&
+        (uiState.editFullName != uiState.user.fullName || uiState.editEmail != uiState.user.email)
+    val guard = com.ecodala.core.navigation.LocalDraftGuard.current
     val guardedBack = com.ecodala.core.navigation.draftBack(
-        uiState.isEditingProfile && (uiState.editFullName != uiState.user.fullName || uiState.editEmail != uiState.user.email), uiState.saving, onBackClick, viewModel::cancelProfileEdit
+        dirty, uiState.saving, onBackClick, viewModel::cancelProfileEdit
     )
+    val confirmLogout = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.confirm_logout) {
+        viewModel.logout(onLogoutClick)
+    }
 
     ProfileScreen(
         user = uiState.user,
         uiState = uiState,
         onBackClick = guardedBack,
-        onAchievementsClick = onAchievementsClick,
-        onRecyclingHistoryClick = onRecyclingHistoryClick,
-        onNotificationsClick = onNotificationsClick,
-        onSettingsClick = onSettingsClick,
-        onSupportClick = onSupportClick,
-        onLogoutClick = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.confirm_logout) { viewModel.logout(onLogoutClick) },
+        onAchievementsClick = { guard.navigate(onAchievementsClick) },
+        onRecyclingHistoryClick = { guard.navigate(onRecyclingHistoryClick) },
+        onNotificationsClick = { guard.navigate(onNotificationsClick) },
+        onSettingsClick = { guard.navigate(onSettingsClick) },
+        onSupportClick = { guard.navigate(onSupportClick) },
+        onLogoutClick = { guard.navigate(confirmLogout) },
         onEditProfileClick = viewModel::startProfileEdit,
-        onCancelProfileEdit = com.ecodala.core.navigation.confirmation(com.ecodala.R.string.discard_draft, viewModel::cancelProfileEdit),
+        onCancelProfileEdit = { guard.navigate(viewModel::cancelProfileEdit) },
         onSaveProfileClick = viewModel::saveProfile,
         onFullNameChange = viewModel::onEditFullNameChange,
         onEmailChange = viewModel::onEditEmailChange,
@@ -151,13 +158,21 @@ fun ProfileScreen(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 ProfileHeader(user = user)
+                if (uiState.globalRank > 0) {
+                    Text(
+                        LocalEcoStrings.current.globalRank(uiState.globalRank),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 if (uiState.profileSaved) {
                     Text(
-                        text = LocalEcoStrings.current.profileUpdated,
-                        color = EcoGreen,
+                        text = if (uiState.emailPending) androidx.compose.ui.res.stringResource(com.ecodala.R.string.email_pending)
+                            else LocalEcoStrings.current.profileUpdated,
+                        color = MaterialTheme.colorScheme.primary,
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -216,6 +231,7 @@ fun ProfileScreen(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 ProfileMenu(
+                    hasUnread = uiState.hasUnread,
                     onAchievementsClick = onAchievementsClick,
                     onRecyclingHistoryClick = onRecyclingHistoryClick,
                     onNotificationsClick = onNotificationsClick,
@@ -259,13 +275,13 @@ private fun EditProfileButton(onClick: () -> Unit) {
         Icon(
             imageVector = Icons.Filled.Edit,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(17.dp)
         )
         Spacer(modifier = Modifier.size(7.dp))
         Text(
             text = LocalEcoStrings.current.editProfile,
-            color = EcoGreen,
+            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold
         )
@@ -314,7 +330,7 @@ private fun EditProfileCard(
                     onClick = onSaveClick,
                     modifier = Modifier.weight(1f).height(46.dp),
                     shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = EcoGreen)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Text(strings.save, fontWeight = FontWeight.Bold)
                 }
@@ -392,20 +408,20 @@ private fun StreakStatusCard(uiState: ProfileUiState) {
                 Icon(
                     imageVector = Icons.Filled.Whatshot,
                     contentDescription = null,
-                    tint = EcoGreen,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp)
                 )
             }
             Spacer(modifier = Modifier.size(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = strings.streakSummary(uiState.streakDays, uiState.nextStreakRewardPoints).substringBefore(" - "),
+                    text = strings.streakSummary(uiState.streakDays, uiState.longestStreakDays).substringBefore(" - "),
                     color = MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = strings.streakSummary(uiState.streakDays, uiState.nextStreakRewardPoints).substringAfter(" - ", strings.points(uiState.nextStreakRewardPoints)),
+                    text = strings.streakSummary(uiState.streakDays, uiState.longestStreakDays).substringAfter(" - "),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -437,13 +453,13 @@ private fun ProfileTopBar(
                 IconButton(onClick = onBackClick) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
-                        tint = EcoGreen
+                        contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back),
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
                 Text(
                     text = "EcoDala",
-                    color = EcoGreen,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
@@ -452,8 +468,8 @@ private fun ProfileTopBar(
             IconButton(onClick = onSettingsClick) {
                 Icon(
                     imageVector = Icons.Filled.Settings,
-                    contentDescription = "Settings",
-                    tint = EcoGreen,
+                    contentDescription = LocalEcoStrings.current.settings,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -522,7 +538,7 @@ private fun StatsRow(uiState: ProfileUiState) {
         StatCard(
             icon = Icons.Filled.Recycling,
             value = uiState.thisMonthKg.toInt().toString(),
-            label = strings.kgWaste,
+            label = strings.kgWaste + " · " + androidx.compose.ui.res.stringResource(com.ecodala.R.string.progress_month),
             modifier = Modifier.weight(1f)
         )
         StatCard(
@@ -535,7 +551,7 @@ private fun StatsRow(uiState: ProfileUiState) {
         StatCard(
             icon = Icons.Filled.Yard,
             value = uiState.trees.toString(),
-            label = strings.trees,
+            label = androidx.compose.ui.res.stringResource(com.ecodala.R.string.tree_level_label),
             modifier = Modifier.weight(1f)
         )
     }
@@ -550,7 +566,7 @@ private fun StatCard(
     highlighted: Boolean = false
 ) {
     Card(
-        modifier = modifier.height(86.dp),
+        modifier = modifier.heightIn(min = 100.dp),
         shape = RoundedCornerShape(10.dp),
         colors = CardDefaults.cardColors(
             containerColor = if (highlighted) EcoGreen.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface
@@ -567,12 +583,12 @@ private fun StatCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = EcoGreen,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp)
             )
             Text(
                 text = value,
-                color = EcoGreen,
+                color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
@@ -606,7 +622,8 @@ private fun SustainabilityScoreCard(score: Int, monthlyPoints: Int, nextLevel: I
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = LocalEcoStrings.current.points(monthlyPoints),
+                        text = androidx.compose.ui.res.stringResource(com.ecodala.R.string.progress_month) +
+                            " · " + LocalEcoStrings.current.points(monthlyPoints),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -629,15 +646,16 @@ private fun SustainabilityScoreCard(score: Int, monthlyPoints: Int, nextLevel: I
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = LocalEcoStrings.current.level(nextLevel),
-                    color = EcoGreen,
+                    text = if (score == 100) LocalEcoStrings.current.level(nextLevel)
+                        else LocalEcoStrings.current.progressToNextLevel(nextLevel),
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Icon(
                     imageVector = Icons.Filled.BarChart,
                     contentDescription = null,
-                    tint = EcoGreen,
+                    tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -647,6 +665,7 @@ private fun SustainabilityScoreCard(score: Int, monthlyPoints: Int, nextLevel: I
 
 @Composable
 private fun ScoreRing(score: Int) {
+    val progressColor = MaterialTheme.colorScheme.primary
     Box(
         modifier = Modifier.size(86.dp),
         contentAlignment = Alignment.Center
@@ -658,7 +677,7 @@ private fun ScoreRing(score: Int) {
                 style = androidx.compose.ui.graphics.drawscope.Stroke(width = 7.dp.toPx())
             )
             drawArc(
-                color = EcoGreen,
+                color = progressColor,
                 startAngle = -90f,
                 sweepAngle = 360f * score / 100f,
                 useCenter = false,
@@ -668,8 +687,8 @@ private fun ScoreRing(score: Int) {
             )
         }
         Text(
-            text = score.toString(),
-            color = EcoGreen,
+            text = "$score%",
+            color = MaterialTheme.colorScheme.primary,
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )
@@ -678,6 +697,7 @@ private fun ScoreRing(score: Int) {
 
 @Composable
 private fun ProfileMenu(
+    hasUnread: Boolean,
     onAchievementsClick: () -> Unit,
     onRecyclingHistoryClick: () -> Unit,
     onNotificationsClick: () -> Unit,
@@ -688,7 +708,7 @@ private fun ProfileMenu(
         val strings = LocalEcoStrings.current
         ProfileMenuItem(Icons.Filled.EmojiEvents, strings.myAchievements, onAchievementsClick)
         ProfileMenuItem(Icons.Filled.History, strings.recyclingHistory, onRecyclingHistoryClick)
-        ProfileMenuItem(Icons.Filled.Notifications, strings.notifications, onNotificationsClick, showDot = true)
+        ProfileMenuItem(Icons.Filled.Notifications, strings.notifications, onNotificationsClick, showDot = hasUnread)
         ProfileMenuItem(Icons.Filled.Settings, strings.settings, onSettingsClick)
         ProfileMenuItem(Icons.Filled.SupportAgent, strings.support, onSupportClick)
     }
@@ -714,7 +734,7 @@ private fun ProfileMenuItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(19.dp)
         )
         Spacer(modifier = Modifier.size(12.dp))
