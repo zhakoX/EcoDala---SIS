@@ -4,7 +4,7 @@
 **Author** Zhanarys Akmurzayev
 
 [GitHub Releases](https://github.com/zhakoX/EcoDala---SIS/releases) · [Architecture](#architecture) · [Skills matrix](#skills-matrix) · [Verification](#verification)<br>
-**Demo video** · Pending <!-- Replace Pending with the public demo video link. -->
+**Demo video** · [Watch Demo](https://drive.google.com/file/d/1hAyyWVq0IKA8YpVdaThqhYXOAz-Ug-Qt/view?usp=sharing)
 
 ## Project overview
 
