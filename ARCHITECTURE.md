@@ -6,7 +6,7 @@ The app has one Android application module. Navigation Compose owns the back sta
 
 1. The map route opens its MapViewModel. The ViewModel enters the loading state.
 2. RecyclingPointsRepository defines the operation without a Retrofit dependency.
-3. OverpassRecyclingPointsRepository calls OverpassApi, maps tagged nodes and areas to RecyclingPoint, and remembers the last successful list for detail lookup.
+3. OverpassRecyclingPointsRepository calls OverpassApi, maps tagged nodes and areas to RecyclingPoint, and replaces the Room cache through PointDao.replace in one transaction. The repository reads the first emission of PointDao.observe for offline fallback and detail lookup. A cached result offers Retry.
 4. The ViewModel publishes the result. Search and material filters run on the loaded points. Retry makes a new request.
 5. Opening a point passes its OSM identifier through Navigation. RecyclingPointDetailsViewModel reads that identifier from SavedStateHandle. It loads the matching item and exposes a retry if loading fails.
 
@@ -37,3 +37,11 @@ flowchart LR
 ```
 
 The map list renders loading, content, empty and error. The IDE previews use fixtures. The real list uses Overpass. The ViewModel owns route requests and filter state. The osmdroid layer renders the map and the cards show the selection.
+
+## Submission lifecycle
+
+SubmitWasteViewModel owns the draft and prevents a second tap during a write. FirestoreSubmissionRepository reuses an outstanding task for an identical payload and UID in this process. Leaving stops the UI wait. Firestore can still finish the write. After a restart, check History before repeating a submission. Only an acknowledged write opens the tree. A rejection keeps the form editable.
+
+RecyclingHistoryViewModel combines snapshots, filter and write errors into a StateFlow. HomeViewModel and ProfileViewModel use collectLatest to recalculate summaries when submissions change. VirtualTreeViewModel collects ObserveTree. Local Firestore snapshots can include pending writes and may change after server reconciliation.
+
+Bottom navigation returns to Home before opening a tab. DraftGuard handles attempts to leave the form or profile. The comment editor compares its saved original text with the draft on Cancel, Back and outside taps.

@@ -1,21 +1,31 @@
 # Course evidence
 
-Paths below refer to the working tree. A passing build alone does not demonstrate a defense requirement.
+The [README matrix](README.md#skills-matrix) maps all 45 final criteria to code and verification steps. An implementation link alone does not prove a device or cloud result.
 
-| SIS | Requirement | Source | Page | Relevant files | Current implementation | Status | Required changes | Verification method |
-|---|---|---|---|---|---|---|---|---|
-| 1–2 | Assignment-specific criteria | No separate brief supplied | — | — | Criteria unknown | Blocked | Obtain original briefs | Compare with instructor rubric |
-| 3 | Three screens, list of 10+, LazyColumn, LazyRow, argument, back, empty state | SIS3.pdf | 2 | RecyclingPointList.kt, RecyclingPointDetailsViewModel.kt, feature/profile, EcoDalaNavGraph.kt | Recycling map has a filtered LazyColumn, detail by OSM ID and back. History uses LazyColumn and LazyRow | Partial | API 37 opened real KatAlmaty details, returned to map and showed the empty list for an unmatched query. Verify the required list count in the live app | Open list, filter to zero, open detail and return |
-| 3 | Reuse, theme, spacing, accessibility and previews | SIS3.pdf | 2–3 | core/ui, feature, screens | Screen color and size values use theme tokens. Point details use TopAppBar. Four list states and dark content have previews | Partial | Audit 48dp targets and light/dark previews for each screen | Inspect previews and both themes |
-| 3 | Sketches, screenshots, AI disclosure and authentic history | SIS3.pdf | 1–5 | design, screens, AI_USAGE.md | Three sketches and three pairs of archived screenshots | Partial | Compare against running app and original history | Show original sketches and actual commits |
-| 4 | Immutable screen state, private mutable flow, actions, stateless screen/route | SIS4.pdf | 1–2 | feature/map/presentation | Map filters and route results are held in private mutable flows with read-only public state | Partial | API 37 retained the KatAlmaty filter through rotation. Verify rapid repeat taps and the loading transition | Rotate while loading; repeat after filtering |
-| 4 | Controlled failure, state previews, lifecycle logs, architecture trace | SIS4.pdf | 2–3 | MainActivity.kt, MapViewModel.kt, design | Four map-list previews and a route trace are present in ARCHITECTURE.md | Partial | Verify the four IDE previews and capture lifecycle logs from the emulator | Trigger failure/retry, inspect Logcat |
-| 5 | Retrofit, DTO mapping, repository interface, domain model | SIS5-PART1.jpg, SIS5.txt | image; lines 1–10 | OverpassApi.kt, OverpassRecyclingPointsRepository.kt, RecyclingPointsRepository.kt | Live fixed-area Overpass query returned 46 recycling features. DTOs are mapped into domain models | Implemented | Verify the same path on a device | Open the list and inspect a real point |
-| 5 | Loading/list/error, offline retry | SIS5.txt | lines 11–19 | feature/map/presentation | API 37 showed the offline error and Retry. Re-enabling the network and tapping Retry loaded real points again | Implemented | — | Airplane mode and repeat the real Overpass request |
-| 6 | Koin BOM, Application, network and app modules, VM injection | SIS6.pdf | 1–5 | gradle/libs.versions.toml, EcoDalaApplication.kt, di/AppModule.kt, core/data/remote/NetworkModule.kt | Modules provide Retrofit, API, repositories and screen ViewModels. API 37 launch and injected map routes passed | Implemented | Review binding scopes during defense | Assemble, launch, open list and details |
-| 6 | DI-only branch or PR and individual explanation | SIS6.pdf | 2, 4–6 | Git history | Local sis6-base and sis6-koin branches exist. Two DI commits are present on sis6-koin | Partial | A PR and the individual explanation remain unverified | Show the branch history and explain binding scopes |
-| Device | Refusal, grant, rotation, double tap, failure/retry | Two practice photos | images | feature/map, feature/scanner, feature/submit | API 37 verified camera refusal and grant, and a captured photo and category survived rotation. Real offline error and retry verified on the map | Partial | Verify rapid repeat taps and all classroom cases on one feature | Use device permission settings and record the five checks |
-| 7 | Auth, session, validation and sign-out | SIS7.pdf | 1–3 | core/data/repository/FirebaseAuthRepository.kt, feature/auth, FirebaseAcceptanceTest.kt | Live SDK registration, sign-out and login passed for disposable users | Partial | Verify the UI form, email link and session after relaunch | Register from the screen, reopen the app and sign out |
-| 7 | Owner-scoped CRUD, snapshots and security rules | SIS7.pdf | 2–5 | SubmissionRepository.kt, RecyclingHistoryViewModel.kt, firestore.rules, FirebaseAcceptanceTest.kt | Production CRUD and a second owner client receiving a live edit passed. A different UID was denied read, edit and delete. Cleanup succeeded | Implemented | Retest when rules or schema change | Run the opt-in device test with two newly approved addresses |
-| 7 | FCM delivery, token refresh, channel and runtime permission | SIS7.pdf | 5–7 | EcoMessagingService.kt, PushRegistration.kt, SettingsScreen.kt, AndroidManifest.xml | Token sync, channel, permission and notification handling are implemented | Partial | Verify real foreground/background delivery and logout | Send from Messaging to the current installation and open each notification |
-| 7 | Two custom events with parameters and screen views | SIS7.pdf | 5–7 | EcoAnalytics.kt, FirebaseAuthRepository.kt, EcoDalaNavGraph.kt | eco_sign_in and eco_sign_up include method=email. Screens use route names | Partial | Local Analytics recorded screen views. Verify server-side DebugView and both custom account events | Enable Analytics debug mode, navigate and inspect parameters |
+## Semester work
+
+| Stage | Evidence and limits |
+|---|---|
+| SIS1 | The README describes the idea and package tree. EcoDalaNavGraph shows the current flow. The original planning submission is separate evidence. |
+| SIS2 | Standalone algorithm exercises are outside the Android module. |
+| SIS3 | The design folder holds the original sketches. RecyclingPointList uses keyed items, state previews and a dark preview. RecyclingPointDetailsViewModel receives an ID. Check the live list count and original submission history separately. |
+| SIS4 | MapViewModel owns filters and request state. Routes collect with lifecycle awareness. MainActivity logs lifecycle events. The early diagram in design describes that stage. |
+| Networking | FN-4 and FN-5 correspond to L8. OverpassApi and Moshi feed the repository. PointDatabase and PointDao supply fallback data. No SIS5 brief was available for this review. |
+| SIS6 | EcoDalaApplication starts Koin. AppModule.kt, NetworkModule.kt and FirebaseModule.kt are files containing bindings. Check historical PR evidence separately. |
+| SIS7 | FirebaseAuthRepository manages sessions. FirestoreSubmissionRepository scopes submissions by UID. EcoMessagingService, PushRegistration and EcoAnalytics are integration points. Earlier backend results are historical and were not repeated here. |
+
+## Final checks
+
+The review used an existing API 37 installation offline. The local suite includes two submission tests added after the 21-test README baseline. They check repeat taps during a pending write and draft retention on rejection. Cached map points, a detail screen, empty history, draft rotation, navigation confirmation and camera permission refusal followed by a one-time grant were exercised. The debug tree selector previews levels. It does not award points.
+
+### Manual checklist for an isolated environment
+
+- FN-1, FN-4, FN-5, FN-6, FN-8. Install the exact release artifact on a clean AVD. Start offline without a cache, reconnect, retry, open a real point, restart offline and compare the cached details.
+- FN-2, FN-13, FN-14. Use a test Firebase project. Register A, sign out with confirmation, sign back in and restart. Add an entry, edit a comment and delete with confirmation. Compare Home, Profile, Tree and History after each change. Verify B cannot read or change A’s documents. Check deployed rules separately.
+- Interrupt connectivity during a write. Leave, reconnect and verify a single entry. Try cancellation, Back and outside taps while editing. Confirm that a rejected write preserves the draft.
+- Exercise push delivery in foreground and background, logout and token refresh. Check screen views, eco_sign_up and eco_sign_in in DebugView. These checks require external evidence.
+- DD-5 and DD-6. Verify public access to the two-minute video and download the debug APK from the intended GitHub Release. Confirm slide class names against the final branch.
+
+## Defense rehearsal
+
+Spend about three minutes on the problem, main screens, layers and future improvements. Use two to three minutes for the demo. Trace a map tap through MapViewModel, the repository interface, Retrofit, Room and back to Compose. Explain cancellation, cache freshness and the difference between a local snapshot and server acknowledgement. Review the remaining lecture material separately, including L13 if provided.

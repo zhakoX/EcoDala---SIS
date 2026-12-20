@@ -15,3 +15,7 @@ OpenAI Codex assisted with the final Android changes and documentation. It gener
 Codex ran the JDK 17 build, local tests and lint, inspected Logcat and exercised selected flows on an API 37 emulator. It captured five screenshots with adb from the running app, checked the images for personal information, drafted the English README and Mermaid diagram, and generated relative evidence links from the working tree. The matrix descriptions interpret the supplied IDs. An official item-by-item grading sheet was unavailable.
 
 The documentation pass checked tracked paths and scanned the current index and working files for common credential patterns. It did not inspect the full Git history, validate cloud-side key restrictions, deploy Firebase rules, publish a release or rerun the two-account backend test. Earlier assistance and testing are recorded above.
+
+## Final rubric review
+
+OpenAI Codex compared the supplied final checklist and skills table with the working tree, replaced the README matrix and revised the architecture and course notes. It edited Compose layouts, translations, navigation, draft handling, pending writes and summary refresh, removed unused imports and added two local submission tests with a fake repository. It also aligned Android resources with the selected language and configured language packaging for offline use. It used an existing API 37 emulator offline for visual checks and screenshots. No production CRUD test, messaging delivery, Analytics DebugView check, cloud deployment or publication was performed during this pass.

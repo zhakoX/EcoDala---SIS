@@ -158,9 +158,9 @@ com.ecodala
 
 ### Room offline caching
 
-[OverpassRecyclingPointsRepository](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) serializes refreshes and queries the Almaty bounding box. It rejects responses with a server remark or missing elements, converts valid elements to domain points and deduplicates IDs.
+[MapSource](app/src/main/java/com/ecodala/core/data/repository/MapSource.kt) loads recycling, toilets and tagged drinking water from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) via Overpass. Searches start in Almaty (43.12, 76.75 to 43.38, 77.10). Search here uses the visible area only on request. A way or relation centre is approximate. Water tags do not confirm safety. Straight-line distances use recent device fixes locally. OSRM street routes require confirmation and a network connection.
 
-[PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) defines the entity, mapping functions, DAO and database. The DAO clears and inserts within one Room transaction. A successful empty result clears the old snapshot. If fetching fails, the repository reads the first snapshot from the DAO Flow. Saved points appear with an offline label and **Retry**. An empty cache on failure produces an error. Cancellation propagates to the caller.
+[PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) adds a Room v2 cache keyed by layer and bounding box. The v1 table is retained, but lacks the original tags and cannot supply a verified snapshot. An empty success replaces only that query. Missing elements, server remarks and network failures use the matching saved response if available. Tiles are separate and may be missing offline.
 
 **Reproduce offline behavior.** Open Map online, wait for recycling points, close the app, disable connectivity, relaunch and open Map. Check the saved-data indicator, restore connectivity and tap Retry. This test covers point records. Map tiles and route calculation have separate network requirements.
 
@@ -189,55 +189,55 @@ Declared in [AndroidManifest.xml](app/src/main/AndroidManifest.xml).
 
 ## Skills matrix
 
-The IDs below form an implementation evidence index for the final exam. The descriptions are project-specific interpretations because the full official rubric was unavailable in this checkout. Each link targets a repository path. The table makes no grading claim.
+The IDs follow the KBTU Android Development final project rubric. Each row identifies code to inspect or a check to perform during the demo.
 
-| ID | Demonstrable skill | Evidence |
-| --- | --- | --- |
-| AR-1 | Single app module and entry point | [MainActivity.kt](app/src/main/java/com/ecodala/MainActivity.kt) · [EcoDalaApplication.kt](app/src/main/java/com/ecodala/EcoDalaApplication.kt) |
-| AR-2 | Feature-scoped MVVM | [HomeScreen.kt](app/src/main/java/com/ecodala/feature/home/presentation/HomeScreen.kt) · [HomeViewModel.kt](app/src/main/java/com/ecodala/feature/home/presentation/HomeViewModel.kt) |
-| AR-3 | Repository contracts and implementations | [RecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/domain/repository/RecyclingPointsRepository.kt) · [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) |
-| AR-4 | Domain use cases for challenges and tree growth | [ObserveProgress.kt](app/src/main/java/com/ecodala/core/domain/usecase/ObserveProgress.kt) · [AppModule.kt](app/src/main/java/com/ecodala/di/AppModule.kt) |
-| AR-5 | Dependency injection and object lifetimes | [AppModule.kt](app/src/main/java/com/ecodala/di/AppModule.kt) · [FirebaseModule.kt](app/src/main/java/com/ecodala/di/FirebaseModule.kt) |
-| AR-6 | One observable screen state | [MapViewModel.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapViewModel.kt) · [MapScreen.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapScreen.kt) |
-| AR-7 | Coroutine jobs and cancellation | [VirtualTreeViewModel.kt](app/src/main/java/com/ecodala/feature/tree/presentation/VirtualTreeViewModel.kt) |
-| AR-8 | Domain models and database mapping | [EcoModels.kt](app/src/main/java/com/ecodala/core/domain/model/EcoModels.kt) · [PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) |
-| AR-9 | Central navigation and route definitions | [EcoDalaNavGraph.kt](app/src/main/java/com/ecodala/core/navigation/EcoDalaNavGraph.kt) · [EcoDalaRoute.kt](app/src/main/java/com/ecodala/core/navigation/EcoDalaRoute.kt) |
-| AR-10 | Separate networking and persistence concerns | [NetworkModule.kt](app/src/main/java/com/ecodala/core/data/remote/NetworkModule.kt) · [PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) |
-| FN-1 | Registration and login | [RegisterScreen.kt](app/src/main/java/com/ecodala/feature/auth/presentation/RegisterScreen.kt) · [LoginScreen.kt](app/src/main/java/com/ecodala/feature/auth/presentation/LoginScreen.kt) · [FirebaseAuthRepository.kt](app/src/main/java/com/ecodala/core/data/repository/FirebaseAuthRepository.kt) |
-| FN-2 | Email verification and password reset | [EmailVerificationScreen.kt](app/src/main/java/com/ecodala/feature/auth/presentation/EmailVerificationScreen.kt) · [ForgotPasswordViewModel.kt](app/src/main/java/com/ecodala/feature/auth/presentation/ForgotPasswordViewModel.kt) |
-| FN-3 | Create a recycling entry | [SubmitWasteViewModel.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteViewModel.kt) · [SubmissionRepository.kt](app/src/main/java/com/ecodala/core/data/repository/SubmissionRepository.kt) |
-| FN-4 | Observe, edit and delete history | [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) · [RecyclingHistoryScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryScreen.kt) |
-| FN-5 | Loading, empty and failure states | [EcoStateViews.kt](app/src/main/java/com/ecodala/core/ui/components/EcoStateViews.kt) · [ChallengesScreen.kt](app/src/main/java/com/ecodala/feature/challenges/presentation/ChallengesScreen.kt) |
-| FN-6 | Room entity, transactional DAO and database | [PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) |
-| FN-7 | HTTP data from OpenStreetMap | [OverpassApi.kt](app/src/main/java/com/ecodala/core/data/remote/OverpassApi.kt) · [NetworkModule.kt](app/src/main/java/com/ecodala/core/data/remote/NetworkModule.kt) |
-| FN-8 | Persisted fallback and offline retry | [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) · [MapScreen.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapScreen.kt) |
-| FN-9 | Map filters and street routes | [MapFilters.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapFilters.kt) · [StreetRouteApi.kt](app/src/main/java/com/ecodala/core/data/remote/StreetRouteApi.kt) |
-| FN-10 | Persistent settings and language choice | [AppSettingsStore.kt](app/src/main/java/com/ecodala/core/settings/AppSettingsStore.kt) · [SettingsScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/SettingsScreen.kt) |
-| FN-11 | Retry and recovery after data failures | [AchievementsViewModel.kt](app/src/main/java/com/ecodala/feature/achievements/presentation/AchievementsViewModel.kt) · [VirtualTreeViewModel.kt](app/src/main/java/com/ecodala/feature/tree/presentation/VirtualTreeViewModel.kt) |
-| FN-12 | CameraX and runtime permission handling | [CameraPermission.kt](app/src/main/java/com/ecodala/core/ui/components/CameraPermission.kt) · [EcoCameraCapturePanel.kt](app/src/main/java/com/ecodala/core/ui/components/EcoCameraCapturePanel.kt) |
-| FN-13 | Push registration and messaging | [PushRegistration.kt](app/src/main/java/com/ecodala/core/notifications/PushRegistration.kt) · [EcoMessagingService.kt](app/src/main/java/com/ecodala/core/notifications/EcoMessagingService.kt) |
-| FN-14 | Rewards, achievements and rankings | [EngagementUseCases.kt](app/src/main/java/com/ecodala/core/domain/usecase/EngagementUseCases.kt) · [RankingsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/RankingsRepository.kt) |
-| UI-1 | Material theme and color schemes | [Theme.kt](app/src/main/java/com/ecodala/core/ui/theme/Theme.kt) · [Color.kt](app/src/main/java/com/ecodala/core/ui/theme/Color.kt) |
-| UI-2 | Bottom navigation | [EcoDalaBottomBar.kt](app/src/main/java/com/ecodala/core/ui/components/EcoDalaBottomBar.kt) · [BottomNavDestination.kt](app/src/main/java/com/ecodala/core/navigation/BottomNavDestination.kt) |
-| UI-3 | Shared loading and error components | [EcoStateViews.kt](app/src/main/java/com/ecodala/core/ui/components/EcoStateViews.kt) |
-| UI-4 | Responsive spacing and controls | [EcoAdaptive.kt](app/src/main/java/com/ecodala/core/ui/adaptive/EcoAdaptive.kt) · [SubmitWasteScreen.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteScreen.kt) |
-| UI-5 | Localized English, Russian and Kazakh strings | [EN](app/src/main/res/values/strings.xml) · [RU](app/src/main/res/values-ru/strings.xml) · [KK](app/src/main/res/values-kk/strings.xml) |
-| UI-6 | Input validation and feedback | [FormValidator.kt](app/src/main/java/com/ecodala/core/validation/FormValidator.kt) · [ProfileScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/ProfileScreen.kt) |
-| UI-7 | Discard confirmation and system Back | [DraftGuard.kt](app/src/main/java/com/ecodala/core/navigation/DraftGuard.kt) |
-| UI-8 | Action labels and touch targets | [EcoCameraCapturePanel.kt](app/src/main/java/com/ecodala/core/ui/components/EcoCameraCapturePanel.kt) · [SubmitWasteScreen.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteScreen.kt) |
-| UI-9 | Visual progress and tree stages | [VirtualTreeScreen.kt](app/src/main/java/com/ecodala/feature/tree/presentation/VirtualTreeScreen.kt) |
-| UI-10 | Map and list views of recycling points | [MapScreen.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapScreen.kt) · [RecyclingPointList.kt](app/src/main/java/com/ecodala/feature/map/presentation/RecyclingPointList.kt) |
-| CQ-1 | Domain and validation unit tests | [EcoRatingCalculatorTest.kt](app/src/test/java/com/ecodala/core/domain/model/EcoRatingCalculatorTest.kt) · [FormValidatorTest.kt](app/src/test/java/com/ecodala/core/validation/FormValidatorTest.kt) |
-| CQ-2 | Cache mapping and network failure tests | [PointCacheTest.kt](app/src/test/java/com/ecodala/core/data/repository/PointCacheTest.kt) |
-| CQ-3 | Coroutine and ViewModel tests | [MainDispatcherRule.kt](app/src/test/java/com/ecodala/core/testing/MainDispatcherRule.kt) · [AuthViewModelTest.kt](app/src/test/java/com/ecodala/feature/auth/presentation/AuthViewModelTest.kt) · [ForgotPasswordViewModelTest.kt](app/src/test/java/com/ecodala/feature/auth/presentation/ForgotPasswordViewModelTest.kt) |
-| CQ-4 | Build configuration and logging controls | [build.gradle.kts](app/build.gradle.kts) · [AppLogger.kt](app/src/main/java/com/ecodala/core/logging/AppLogger.kt) |
-| DD-1 | Project scope and setup | [README.md](README.md) |
-| DD-2 | Architecture and data flow | [ARCHITECTURE.md](ARCHITECTURE.md) · [README.md](README.md) |
-| DD-3 | Screenshots from a running app | [home.png](screens/final/home.png) · [submit-dark.png](screens/final/submit-dark.png) |
-| DD-4 | Backend access policy and acceptance test | [firestore.rules](firestore.rules) · [FirebaseAcceptanceTest.kt](app/src/androidTest/java/com/ecodala/FirebaseAcceptanceTest.kt) |
-| DD-5 | Course traceability | [COURSE_COMPLIANCE.md](COURSE_COMPLIANCE.md) · [README.md](README.md) |
-| DD-6 | Tool use and development history | [AI_USAGE.md](AI_USAGE.md) · [REFACTOR_PROGRESS.md](REFACTOR_PROGRESS.md) |
-| DD-7 | Reproducible build and dependency versions | [libs.versions.toml](gradle/libs.versions.toml) · [gradle-wrapper.properties](gradle/wrapper/gradle-wrapper.properties) |
+| ID | Priority | Requirement | Evidence or verification |
+|---|---|---|---|
+| AR-1 | Must | Presentation, domain, data and DI packages | [RecyclingHistoryScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryScreen.kt) [RecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/domain/repository/RecyclingPointsRepository.kt) [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) [AppModule.kt](app/src/main/java/com/ecodala/di/AppModule.kt) |
+| AR-2 | Must | Pure Kotlin domain | Inspect imports in [domain](app/src/main/java/com/ecodala/core/domain). |
+| AR-3 | Must | Domain repository interfaces and data implementations | [RecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/domain/repository/RecyclingPointsRepository.kt) [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) |
+| AR-4 | Should | Business rules in use cases invoked by ViewModels | [PointsEconomyUseCases.kt](app/src/main/java/com/ecodala/core/domain/usecase/PointsEconomyUseCases.kt) [EngagementUseCases.kt](app/src/main/java/com/ecodala/core/domain/usecase/EngagementUseCases.kt) [HomeViewModel.kt](app/src/main/java/com/ecodala/feature/home/presentation/HomeViewModel.kt) |
+| AR-5 | Must | One read-only UI state per screen | [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) [MapViewModel.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapViewModel.kt) |
+| AR-6 | Must | State down and events up | [SubmitWasteScreen.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteScreen.kt) [SubmitWasteViewModel.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteViewModel.kt) |
+| AR-7 | Must | Koin dependency injection | [EcoDalaApplication.kt](app/src/main/java/com/ecodala/EcoDalaApplication.kt) [AppModule.kt](app/src/main/java/com/ecodala/di/AppModule.kt) [FirebaseModule.kt](app/src/main/java/com/ecodala/di/FirebaseModule.kt) [NetworkModule.kt](app/src/main/java/com/ecodala/core/data/remote/NetworkModule.kt) |
+| AR-8 | Should | DTO and Room mapping to domain models | [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) [PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) |
+| AR-9 | Must | Single Activity hosting navigation | [MainActivity.kt](app/src/main/java/com/ecodala/MainActivity.kt) [EcoDalaNavGraph.kt](app/src/main/java/com/ecodala/core/navigation/EcoDalaNavGraph.kt) |
+| AR-10 | Should | Registered Android service | [EcoMessagingService.kt](app/src/main/java/com/ecodala/core/notifications/EcoMessagingService.kt) [Manifest](app/src/main/AndroidManifest.xml) |
+| FN-1 | Must | Clean install and main flow | Install the release APK on a fresh emulator. Sign in, submit and open history. |
+| FN-2 | Must | Create, read, update and delete submissions | [SubmitWasteViewModel.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteViewModel.kt) [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) [SubmissionRepository.kt](app/src/main/java/com/ecodala/core/data/repository/SubmissionRepository.kt) |
+| FN-3 | Must | Four or more screens and a route argument | [EcoDalaNavGraph.kt](app/src/main/java/com/ecodala/core/navigation/EcoDalaNavGraph.kt) [RecyclingPointDetailsViewModel.kt](app/src/main/java/com/ecodala/feature/map/presentation/RecyclingPointDetailsViewModel.kt) |
+| FN-4 | Must | Retrofit and JSON parsing | [OverpassApi.kt](app/src/main/java/com/ecodala/core/data/remote/OverpassApi.kt) [NetworkModule.kt](app/src/main/java/com/ecodala/core/data/remote/NetworkModule.kt) |
+| FN-5 | Must | Loading, empty, error and retry on data screens | [RecyclingPointList.kt](app/src/main/java/com/ecodala/feature/map/presentation/RecyclingPointList.kt) [EcoStateViews.kt](app/src/main/java/com/ecodala/core/ui/components/EcoStateViews.kt) • Test empty search and offline retry before the first successful load. |
+| FN-6 | Must | Room entity, DAO and database | [PointCache.kt](app/src/main/java/com/ecodala/core/data/repository/PointCache.kt) |
+| FN-7 | Must | Persistent settings | [AppSettingsStore.kt](app/src/main/java/com/ecodala/core/settings/AppSettingsStore.kt) [SettingsScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/SettingsScreen.kt) • Change theme and reopen. |
+| FN-8 | Should | Room cache for REST results | [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) • Load points, go offline and restart. |
+| FN-9 | Must | Rotation and lifecycle state | [SubmitWasteViewModel.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteViewModel.kt) [RecyclingHistoryScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryScreen.kt) • Rotate a partially completed form. |
+| FN-10 | Must | Scoped coroutines and appropriate I/O | [MapViewModel.kt](app/src/main/java/com/ecodala/feature/map/presentation/MapViewModel.kt) [SubmissionRepository.kt](app/src/main/java/com/ecodala/core/data/repository/SubmissionRepository.kt) |
+| FN-11 | Must | Data Flow to StateFlow with error handling | [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) • Inspect stateIn and catch. |
+| FN-12 | Must | Runtime permission and device feature | [AiWasteScannerScreen.kt](app/src/main/java/com/ecodala/feature/scanner/presentation/AiWasteScannerScreen.kt) [EcoCameraCapturePanel.kt](app/src/main/java/com/ecodala/core/ui/components/EcoCameraCapturePanel.kt) • Deny, retry and allow. |
+| FN-13 | Must | Sign up, sign in, sign out and session persistence | [FirebaseAuthRepository.kt](app/src/main/java/com/ecodala/core/data/repository/FirebaseAuthRepository.kt) [SplashViewModel.kt](app/src/main/java/com/ecodala/feature/splash/presentation/SplashViewModel.kt) |
+| FN-14 | Must | Owner-only Firestore access under users/{uid} | [Rules](firestore.rules) • Test owner and unrelated UID in Rules Playground. |
+| UI-1 | Must | Compose layouts and modifiers | [HomeScreen.kt](app/src/main/java/com/ecodala/feature/home/presentation/HomeScreen.kt) [SubmitWasteScreen.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteScreen.kt) |
+| UI-2 | Must | Keyed lazy lists, Scaffold and TopAppBar | [RecyclingPointList.kt](app/src/main/java/com/ecodala/feature/map/presentation/RecyclingPointList.kt) [EcoDalaNavGraph.kt](app/src/main/java/com/ecodala/core/navigation/EcoDalaNavGraph.kt) [RecyclingPointDetailsScreen.kt](app/src/main/java/com/ecodala/feature/map/presentation/RecyclingPointDetailsScreen.kt) |
+| UI-3 | Must | Custom Material 3 colors and typography | [Theme.kt](app/src/main/java/com/ecodala/core/ui/theme/Theme.kt) [Color.kt](app/src/main/java/com/ecodala/core/ui/theme/Color.kt) |
+| UI-4 | Should | Consistent spacing, components and app identity | [EcoAdaptive.kt](app/src/main/java/com/ecodala/core/ui/adaptive/EcoAdaptive.kt) [EcoDalaBottomBar.kt](app/src/main/java/com/ecodala/core/ui/components/EcoDalaBottomBar.kt) [Manifest](app/src/main/AndroidManifest.xml) |
+| UI-5 | Should | Dark theme | [Theme.kt](app/src/main/java/com/ecodala/core/ui/theme/Theme.kt) [Dark form](screens/final/submit-dark.png) |
+| UI-6 | Should | Portrait and landscape | [SubmitWasteScreen.kt](app/src/main/java/com/ecodala/feature/submit/presentation/SubmitWasteScreen.kt) • Rotate with keyboard open and check that Submit remains reachable. |
+| UI-7 | Should | Accessibility | [EcoCameraCapturePanel.kt](app/src/main/java/com/ecodala/core/ui/components/EcoCameraCapturePanel.kt) • Check action labels, contrast and 48 dp targets. |
+| UI-8 | Should | Validation, keyboards, feedback and empty states | [FormValidator.kt](app/src/main/java/com/ecodala/core/validation/FormValidator.kt) [RegisterScreen.kt](app/src/main/java/com/ecodala/feature/auth/presentation/RegisterScreen.kt) [EcoStateViews.kt](app/src/main/java/com/ecodala/core/ui/components/EcoStateViews.kt) |
+| UI-9 | Nice | Meaningful animations | [VirtualTreeScreen.kt](app/src/main/java/com/ecodala/feature/tree/presentation/VirtualTreeScreen.kt) |
+| UI-10 | Must | Hoisted state and local UI state | [RecyclingHistoryScreen.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryScreen.kt) [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) |
+| CQ-1 | Must | Idiomatic Kotlin, data classes and sealed state | [EcoModels.kt](app/src/main/java/com/ecodala/core/domain/model/EcoModels.kt) [AsyncUiState.kt](app/src/main/java/com/ecodala/core/state/AsyncUiState.kt) |
+| CQ-2 | Must | Null safety for external data | [OverpassRecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/data/repository/OverpassRecyclingPointsRepository.kt) [SubmissionRepository.kt](app/src/main/java/com/ecodala/core/data/repository/SubmissionRepository.kt) |
+| CQ-3 | Should | Clear names and single responsibilities | [RecyclingHistoryViewModel.kt](app/src/main/java/com/ecodala/feature/profile/presentation/RecyclingHistoryViewModel.kt) [RecyclingPointsRepository.kt](app/src/main/java/com/ecodala/core/domain/repository/RecyclingPointsRepository.kt) |
+| CQ-4 | Should | Lint, string resources and code hygiene | Run <code>./gradlew :app:lintDebug</code> and inspect [resources](app/src/main/res/values/strings.xml). |
+| DD-1 | Must | Meaningful commit history | [Git history](https://github.com/zhakoX/EcoDala---SIS/commits/main/) |
+| DD-2 | Must | Idea, features, setup and libraries | See the project overview and setup in this README. |
+| DD-3 | Must | Architecture diagram and package tree | See the architecture section in this README. |
+| DD-4 | Should | Four to six screenshots including dark mode | [Emulator screenshots](screens/final/) |
+| DD-5 | Should | Two-minute video linked in README | Check that the demo link opens without requesting access. |
+| DD-6 | Must | Debug APK in a GitHub Release | [Releases](https://github.com/zhakoX/EcoDala---SIS/releases) • Download and install on a clean emulator. |
+| DD-7 | Should | Skills table mapping requirements to files | This matrix. |
 
 ## Verification
 
@@ -257,7 +257,7 @@ The results above refer to the latest recorded app verification. The Firebase ac
 | Current limitation | Next improvement |
 | --- | --- |
 | Coverage uses a fixed Almaty query. Public map data can be incomplete or stale. | Display cache age and support explicit region selection. |
-| Room stores the latest point snapshot. Offline routes and complete tile coverage are unavailable. | Evaluate downloadable regional maps and routing with suitable data licensing. |
+| Room stores a snapshot per layer and area. Offline routes and complete tile coverage are unavailable. | Evaluate downloadable regional maps and routing with suitable data licensing. |
 | Photos stay local and material classification is manual. | Improve material guidance and test the capture flow across more devices. |
 | Local JVM tests use a fake DAO for repository behavior. | Add instrumented Room rollback and migration tests, plus automated UI checks across languages and window sizes. |
 | Rankings require administrator-published data. | Add a trusted server-side aggregation process with privacy review. |
