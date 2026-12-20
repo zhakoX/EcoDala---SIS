@@ -4,6 +4,7 @@ ksp = "2.0.20-1.0.25"
 androidGradlePlugin = "8.13.2"
 kotlin = "2.0.20"
 retrofit = "2.11.0"
+dgis = "14.3.0"
 
 [libraries]
 room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
@@ -33,6 +34,8 @@ moshiKotlin = { module = "com.squareup.moshi:moshi-kotlin", version = "1.15.1" }
 okhttp = { module = "com.squareup.okhttp3:okhttp", version = "4.12.0" }
 playServicesLocation = { module = "com.google.android.gms:play-services-location", version = "21.3.0" }
 osmdroidAndroid = { module = "org.osmdroid:osmdroid-android", version = "6.1.20" }
+dgisSdkFull = { module = "ru.dgis.sdk:sdk-full", version.ref = "dgis" }
+dgisComposeMap = { module = "ru.dgis.sdk:compose-map", version.ref = "dgis" }
 cameraCore = { module = "androidx.camera:camera-core", version = "1.4.0" }
 cameraCamera2 = { module = "androidx.camera:camera-camera2", version = "1.4.0" }
 cameraLifecycle = { module = "androidx.camera:camera-lifecycle", version = "1.4.0" }

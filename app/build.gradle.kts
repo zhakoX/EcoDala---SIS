@@ -40,6 +40,12 @@ val releaseSigningReady = listOf(
 
 android {
     namespace = "com.ecodala"
+
+    // The in-app language picker must also work offline after bundle installation.
+    bundle {
+        language { enableSplit = false }
+    }
+
     compileSdk = 35
 
     defaultConfig {

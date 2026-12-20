@@ -23,3 +23,8 @@ firebase-adminsdk-*.json
 
 # University course materials
 #/task/
+
+# Local Firebase tooling and private demo credentials
+accounts-private.json
+firebase-debug*.log
+firestore-debug*.log
