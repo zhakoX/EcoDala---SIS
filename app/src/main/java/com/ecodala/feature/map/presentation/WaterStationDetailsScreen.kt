@@ -17,17 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -42,11 +39,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.ColumnScope
@@ -58,25 +53,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.koin.compose.koinInject
 import com.ecodala.core.domain.model.WaterStation
 import com.ecodala.core.domain.model.WaterStationIssueType
 import com.ecodala.core.domain.model.WaterStationStatus
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.localization.buildRouteWithMaps
-import com.ecodala.core.localization.distance
-import com.ecodala.core.localization.gps
 import com.ecodala.core.localization.rating
 import com.ecodala.core.localization.reviews
-import com.ecodala.core.localization.savedWithPoints
-import com.ecodala.core.localization.submitReport
-import com.ecodala.core.localization.type
-import com.ecodala.core.localization.uploadUpdatedPhoto
-import com.ecodala.core.localization.verifyStationInformation
 import com.ecodala.core.localization.waterQualityAndReports
 import com.ecodala.core.localization.waterStationIssueName
 import com.ecodala.core.localization.waterStationStatusName
-import com.ecodala.core.localization.waterStationTypeName
 import com.ecodala.core.localization.waterStations
 import com.ecodala.core.localization.workingHours
 import com.ecodala.core.ui.theme.EcoGreen
@@ -85,14 +71,14 @@ import com.ecodala.core.ui.theme.EcoGreen
 fun WaterStationDetailsRoute(
     stationId: String?,
     onBackClick: () -> Unit,
-    onBuildRouteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val state: FacilityDetailsViewModel = org.koin.androidx.compose.koinViewModel()
     val details by state.uiState.collectAsStateWithLifecycle()
     val item = details.waterStation
     if (item != null) {
-        WaterStationDetailsScreen(item, onBackClick, onBuildRouteClick, modifier, details.saved, details.saving, details.saveError, state::save)
+        WaterStationDetailsScreen(item, onBackClick, { context.directions(item.latitude, item.longitude) }, modifier, details.saved, details.saving, details.saveError, state::save)
     } else if (details.error) {
         com.ecodala.core.ui.components.EcoErrorState("Unable to load this location.", state::load, modifier.statusBarsPadding())
     } else {
@@ -112,7 +98,7 @@ fun WaterStationDetailsScreen(
     onSave: (String, Int) -> Unit = { _, _ -> }
 ) {
     var selectedIssue by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<WaterStationIssueType?>(null) }
-    var userRating by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(5) }
+    var userRating by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     val strings = LocalEcoStrings.current
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -122,24 +108,17 @@ fun WaterStationDetailsScreen(
                 modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Hero(station)
                 InfoCard {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(station.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text(station.address, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${strings.gps}: ${station.latitude}, ${station.longitude}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = EcoTypeScale.Size12)
                         }
-                        StatusBadge(station.status)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Metric(Icons.Filled.LocationOn, if (station.distanceMeters > 0) "${station.distanceMeters} m" else "—", strings.distance, Modifier.weight(1f))
-                        Metric(Icons.Filled.Star, if (station.rating > 0) String.format(java.util.Locale.getDefault(), "%.1f", station.rating) else "—", strings.rating, Modifier.weight(1f))
-                        Metric(Icons.Filled.WaterDrop, strings.waterStationTypeName(station.waterType), strings.type, Modifier.weight(1f))
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text("${strings.workingHours}: ${station.workingHours}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            MapInfo(station.id, station.latitude, station.longitude, station.facts)
+        Spacer(modifier = Modifier.height(10.dp))
+                    if (station.workingHours.isNotBlank()) Text("${strings.workingHours}: ${station.workingHours}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Button(
                     onClick = onBuildRouteClick,
@@ -156,7 +135,6 @@ fun WaterStationDetailsScreen(
                 }
                 if (saving) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (failed) Text(stringResource(R.string.note_failed), color = MaterialTheme.colorScheme.error)
-                ReviewsCard(station)
             }
         }
     }
@@ -166,7 +144,7 @@ fun WaterStationDetailsScreen(
 private fun TopBar(onBackClick: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = onBackClick, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = EcoPalette.Blue46)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back), tint = EcoPalette.Blue46)
         }
         Text(LocalEcoStrings.current.waterStations, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
@@ -219,14 +197,7 @@ private fun ContributionCard(
 
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Row(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Verified, contentDescription = null, tint = EcoGreen)
-            Spacer(modifier = Modifier.size(10.dp))
-            Text(strings.verifyStationInformation, modifier = Modifier.weight(1f), fontWeight = FontWeight.Bold)
-
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        Button(onClick = onSubmit, enabled = selectedIssue != null, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = EcoPalette.Blue46), shape = RoundedCornerShape(12.dp)) {
+        Button(onClick = onSubmit, enabled = selectedIssue != null && userRating > 0, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = EcoPalette.Blue46), shape = RoundedCornerShape(12.dp)) {
             Icon(Icons.Filled.Report, contentDescription = null)
             Spacer(modifier = Modifier.size(8.dp))
             Text(stringResource(if (reportSent) R.string.note_saved else R.string.note_save), fontWeight = FontWeight.Bold)

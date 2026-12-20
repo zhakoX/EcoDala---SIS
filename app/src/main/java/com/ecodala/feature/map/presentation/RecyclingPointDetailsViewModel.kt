@@ -14,7 +14,6 @@ data class RecyclingPointDetailsUiState(
     val point: RecyclingPoint? = null,
     val loading: Boolean = true,
     val error: String? = null,
-    val sustainableFact: String = "Recycling one ton of paper saves about 17 trees and thousands of liters of water."
 )
 
 class RecyclingPointDetailsViewModel(

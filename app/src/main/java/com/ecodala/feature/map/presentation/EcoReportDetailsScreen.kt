@@ -42,11 +42,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,14 +54,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.koin.compose.koinInject
 import com.ecodala.core.domain.model.EcoReport
 import com.ecodala.core.domain.model.EcoReportIssueType
 import com.ecodala.core.domain.model.EcoReportSeverity
 import com.ecodala.core.domain.model.EcoReportStatus
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.localization.comments
-import com.ecodala.core.localization.communityActions
 import com.ecodala.core.localization.distance
 import com.ecodala.core.localization.ecoReportIssueName
 import com.ecodala.core.localization.ecoReportSeverityName
@@ -71,17 +67,13 @@ import com.ecodala.core.localization.ecoReportStatusName
 import com.ecodala.core.localization.ecoReports
 import com.ecodala.core.localization.gps
 import com.ecodala.core.localization.reportedBy
-import com.ecodala.core.localization.sendUpdateToAdministration
 import com.ecodala.core.localization.severity
 import com.ecodala.core.localization.submitReportUpdate
-import com.ecodala.core.localization.updateSavedWithPoints
 import com.ecodala.core.localization.submitPhotoAttached
 import com.ecodala.core.localization.verifications
-import com.ecodala.core.localization.verifiedWithPoints
 import com.ecodala.core.localization.verifyCondition
 import com.ecodala.core.ui.components.EcoCameraCapturePanel
 import com.ecodala.core.ui.theme.EcoGreen
-import kotlinx.coroutines.launch
 
 @Composable
 fun EcoReportDetailsRoute(
@@ -241,7 +233,7 @@ fun EcoReportDetailsScreen(
 private fun TopBar(onBackClick: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = onBackClick, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = EcoPalette.Orange46)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back), tint = EcoPalette.Orange46)
         }
         Text(LocalEcoStrings.current.ecoReports, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }

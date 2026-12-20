@@ -24,36 +24,20 @@ class MapUiStateTest {
         })
     }
 
-    @Test
-    fun filteredBiotoilets_openNowOnlyReturnsOpenFacilities() {
-        val state = MapUiState(
-            allBiotoilets = DummyEcoData.biotoilets,
-            biotoiletFilter = BiotoiletFilter(openNowOnly = true)
-        )
-
-        assertTrue(state.filteredBiotoilets.all { it.status == BiotoiletStatus.Open })
+    @Test fun nearestAndRevocation() {
+        val point = DummyEcoData.recyclingPoints.first()
+        val state = MapUiState(allPoints = listOf(point.copy(latitude = 0.0), point), nearest = true)
+        val located = state.located(com.ecodala.core.domain.model.MapPosition(point.latitude, point.longitude))
+        assertEquals(0, located.filteredPoints.first().distanceMeters)
+        assertTrue(located.located(null).filteredPoints.all { it.distanceMeters == null })
     }
 
-    @Test
-    fun filteredWaterStations_openNowOnlyReturnsAvailableStations() {
-        val state = MapUiState(
-            allWaterStations = DummyEcoData.waterStations,
-            waterStationFilter = WaterStationFilter(openNowOnly = true)
-        )
-
-        assertTrue(state.filteredWaterStations.all { it.status == WaterStationStatus.Available })
-    }
-
-    @Test
-    fun nearestWaterStations_areSortedByDistance() {
-        val state = MapUiState(
-            allWaterStations = DummyEcoData.waterStations,
-            waterStationFilter = WaterStationFilter(nearestOnly = true)
-        )
-
-        assertEquals(
-            state.filteredWaterStations.map { it.distanceMeters }.sorted(),
-            state.filteredWaterStations.map { it.distanceMeters }
-        )
+    @Test fun filtersUseTags() {
+        val tags = mapOf("amenity" to "drinking_water", "bottle" to "yes", "opening_hours" to "24/7")
+        val facts = com.ecodala.core.data.remote.OsmFacts.facts(tags, com.ecodala.core.domain.model.MapCategory.Water)
+        val water = DummyEcoData.waterStations.first().copy(facts = facts)
+        val state = MapUiState(allWaterStations = listOf(water, water.copy(facts = null)),
+            waterStationFilter = WaterStationFilter(refillOnly = true, listed24 = true))
+        assertEquals(listOf(water), state.filteredWaterStations)
     }
 }

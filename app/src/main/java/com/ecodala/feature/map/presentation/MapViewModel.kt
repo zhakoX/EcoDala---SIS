@@ -3,6 +3,7 @@ package com.ecodala.feature.map.presentation
 import com.ecodala.core.domain.repository.RecyclingPointsRepository
 import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.ViewModel
+import com.ecodala.core.domain.model.MapPosition
 import com.ecodala.core.domain.model.RouteCoordinate
 import com.ecodala.core.domain.model.RouteProfile
 import com.ecodala.core.domain.model.StreetRoute
@@ -29,8 +30,9 @@ import kotlinx.coroutines.launch
 
 data class MapUiState(
     val searchQuery: String = "",
-    val isLoading: Boolean = false,
+    val nearest: Boolean = false,
     val offline: Boolean = false,
+    val isLoading: Boolean = false,
     val errorMessage: String? = null,
     val allPoints: List<RecyclingPoint> = emptyList(),
     val allBiotoilets: List<Biotoilet> = emptyList(),
@@ -48,11 +50,20 @@ data class MapUiState(
     val ecoReportFilter: EcoReportFilter = EcoReportFilter(),
     val streetRouteState: StreetRouteUiState = StreetRouteUiState()
 ) {
+    fun located(position: MapPosition?): MapUiState {
+        fun distance(lat: Double, lon: Double) = position?.metersTo(MapPosition(lat, lon))
+        return copy(
+            allPoints = allPoints.map { it.copy(distanceMeters = distance(it.latitude, it.longitude)) },
+            allBiotoilets = allBiotoilets.map { it.copy(distanceMeters = distance(it.latitude, it.longitude)) },
+            allWaterStations = allWaterStations.map { it.copy(distanceMeters = distance(it.latitude, it.longitude)) }
+        )
+    }
+
     val filteredPoints: List<RecyclingPoint>
         get() {
             val normalizedQuery = searchQuery.trim().lowercase()
 
-            return allPoints.filter { point ->
+            val filtered = allPoints.filter { point ->
                 val matchesWasteType = selectedWasteType == null ||
                     selectedWasteType in point.acceptedWasteTypes
                 val matchesQuery = normalizedQuery.isBlank() ||
@@ -62,6 +73,7 @@ data class MapUiState(
 
                 matchesWasteType && matchesQuery
             }
+            return if (nearest) filtered.sortedBy { it.distanceMeters ?: Int.MAX_VALUE } else filtered
         }
 
     val filteredBiotoilets: List<Biotoilet>
@@ -74,11 +86,12 @@ data class MapUiState(
                     toilet.address.lowercase().contains(normalizedQuery)
                 val matchesFree = !biotoiletFilter.freeOnly || toilet.type == BiotoiletType.Free
                 val matchesPaid = !biotoiletFilter.paidOnly || toilet.type == BiotoiletType.Paid
-                val matchesAccessible = !biotoiletFilter.accessibleOnly || toilet.isAccessible
-                val matchesHighlyRated = !biotoiletFilter.highlyRatedOnly || toilet.cleanlinessRating >= 4.3
+                val matchesAccessible = !biotoiletFilter.accessibleOnly || toilet.isAccessible == true
+                val matchesHighlyRated = !biotoiletFilter.highlyRatedOnly || toilet.cleanlinessRating?.let { it >= 4.3 } == true
                 val matchesOpenNow = !biotoiletFilter.openNowOnly || toilet.status == BiotoiletStatus.Open
 
-                matchesQuery && matchesFree && matchesPaid && matchesAccessible && matchesHighlyRated && matchesOpenNow
+                matchesQuery && matchesFree && matchesPaid && matchesAccessible && matchesHighlyRated && matchesOpenNow &&
+                    (!biotoiletFilter.listed24 || toilet.facts?.listedAs24Hours == true)
             }
         }
 
@@ -94,15 +107,16 @@ data class MapUiState(
                 val matchesOpen = !waterStationFilter.openNowOnly ||
                     station.status == WaterStationStatus.Available
                 val matchesRated = !waterStationFilter.highlyRatedOnly ||
-                    station.rating >= 4.5
+                    station.rating?.let { it >= 4.5 } == true
                 val matchesRefill = !waterStationFilter.refillOnly ||
-                    station.waterType == WaterStationType.RefillStation
+                    station.facts?.bottleRefill == true || station.waterType == WaterStationType.RefillStation
 
-                matchesQuery && matchesFree && matchesOpen && matchesRated && matchesRefill
+                matchesQuery && matchesFree && matchesOpen && matchesRated && matchesRefill &&
+                    (!waterStationFilter.listed24 || station.facts?.listedAs24Hours == true)
             }
 
             return if (waterStationFilter.nearestOnly) {
-                filtered.sortedBy { it.distanceMeters }
+                filtered.sortedBy { it.distanceMeters ?: Int.MAX_VALUE }
             } else {
                 filtered
             }
@@ -140,6 +154,7 @@ data class BiotoiletFilter(
     val freeOnly: Boolean = false,
     val paidOnly: Boolean = false,
     val accessibleOnly: Boolean = false,
+    val listed24: Boolean = false,
     val highlyRatedOnly: Boolean = false,
     val openNowOnly: Boolean = false
 )
@@ -147,6 +162,7 @@ data class BiotoiletFilter(
 data class WaterStationFilter(
     val freeOnly: Boolean = false,
     val openNowOnly: Boolean = false,
+    val listed24: Boolean = false,
     val highlyRatedOnly: Boolean = false,
     val nearestOnly: Boolean = false,
     val refillOnly: Boolean = false
@@ -199,15 +215,15 @@ class MapViewModel(
                     }
                     MapLayer.Biotoilets -> {
                         val points = facilities.toilets()
-                        _uiState.update { it.copy(allBiotoilets = points) }
+                        _uiState.update { it.copy(allBiotoilets = points.points, offline = points.offline) }
                     }
                     MapLayer.WaterStations -> {
                         val points = facilities.waterStations()
-                        _uiState.update { it.copy(allWaterStations = points) }
+                        _uiState.update { it.copy(allWaterStations = points.points, offline = points.offline) }
                     }
                     MapLayer.EcoReports -> {
                         val reports = notes.all()
-                        _uiState.update { it.copy(allEcoReports = reports) }
+                        _uiState.update { it.copy(allEcoReports = reports, offline = false) }
                     }
                 }
                 _uiState.update { it.copy(isLoading = false) }
@@ -307,6 +323,7 @@ class MapViewModel(
                     BiotoiletFilterOption.Free -> filter.copy(freeOnly = !filter.freeOnly, paidOnly = false)
                     BiotoiletFilterOption.Paid -> filter.copy(paidOnly = !filter.paidOnly, freeOnly = false)
                     BiotoiletFilterOption.Accessible -> filter.copy(accessibleOnly = !filter.accessibleOnly)
+                    BiotoiletFilterOption.Listed24 -> filter.copy(listed24 = !filter.listed24)
                     BiotoiletFilterOption.HighlyRated -> filter.copy(highlyRatedOnly = !filter.highlyRatedOnly)
                     BiotoiletFilterOption.OpenNow -> filter.copy(openNowOnly = !filter.openNowOnly)
                 }
@@ -322,6 +339,7 @@ class MapViewModel(
                 waterStationFilter = when (option) {
                     WaterStationFilterOption.Free -> filter.copy(freeOnly = !filter.freeOnly)
                     WaterStationFilterOption.OpenNow -> filter.copy(openNowOnly = !filter.openNowOnly)
+                    WaterStationFilterOption.Listed24 -> filter.copy(listed24 = !filter.listed24)
                     WaterStationFilterOption.HighlyRated -> filter.copy(highlyRatedOnly = !filter.highlyRatedOnly)
                     WaterStationFilterOption.Nearest -> filter.copy(nearestOnly = !filter.nearestOnly)
                     WaterStationFilterOption.Refill -> filter.copy(refillOnly = !filter.refillOnly)
@@ -355,6 +373,7 @@ enum class BiotoiletFilterOption {
     Free,
     Paid,
     Accessible,
+    Listed24,
     HighlyRated,
     OpenNow
 }
@@ -362,6 +381,7 @@ enum class BiotoiletFilterOption {
 enum class WaterStationFilterOption {
     Free,
     OpenNow,
+    Listed24,
     HighlyRated,
     Nearest,
     Refill

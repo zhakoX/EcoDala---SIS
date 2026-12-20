@@ -20,20 +20,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CameraAlt
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FamilyRestroom
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Report
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Wc
-import androidx.compose.material.icons.filled.WheelchairPickup
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -47,11 +42,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import com.ecodala.R
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,30 +55,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import org.koin.compose.koinInject
 import com.ecodala.core.domain.model.Biotoilet
 import com.ecodala.core.domain.model.BiotoiletIssueType
 import com.ecodala.core.domain.model.BiotoiletStatus
 import com.ecodala.core.localization.LocalEcoStrings
-import com.ecodala.core.localization.accessible
 import com.ecodala.core.localization.biotoiletIssueName
 import com.ecodala.core.localization.biotoiletStatusName
-import com.ecodala.core.localization.biotoiletTypeName
 import com.ecodala.core.localization.biotoilets
 import com.ecodala.core.localization.buildRouteWithMaps
-import com.ecodala.core.localization.cleanliness
-import com.ecodala.core.localization.communityVerified
-import com.ecodala.core.localization.distance
-import com.ecodala.core.localization.facilities
-import com.ecodala.core.localization.familyFriendly
 import com.ecodala.core.localization.hours
 import com.ecodala.core.localization.no
 import com.ecodala.core.localization.rateAndReport
-import com.ecodala.core.localization.reportSavedWithPoints
 import com.ecodala.core.localization.reviews
-import com.ecodala.core.localization.submitReport
-import com.ecodala.core.localization.type
-import com.ecodala.core.localization.uploadUpdatedPhoto
 import com.ecodala.core.localization.yes
 import com.ecodala.core.ui.theme.EcoGreen
 
@@ -93,14 +74,14 @@ import com.ecodala.core.ui.theme.EcoGreen
 fun BiotoiletDetailsRoute(
     toiletId: String?,
     onBackClick: () -> Unit,
-    onBuildRouteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val state: FacilityDetailsViewModel = org.koin.androidx.compose.koinViewModel()
     val details by state.uiState.collectAsStateWithLifecycle()
     val item = details.toilet
     if (item != null) {
-        BiotoiletDetailsScreen(item, onBackClick, onBuildRouteClick, modifier, details.saved, details.saving, details.saveError, state::save)
+        BiotoiletDetailsScreen(item, onBackClick, { context.directions(item.latitude, item.longitude) }, modifier, details.saved, details.saving, details.saveError, state::save)
     } else if (details.error) {
         com.ecodala.core.ui.components.EcoErrorState("Unable to load this location.", state::load, modifier.statusBarsPadding())
     } else {
@@ -120,7 +101,7 @@ fun BiotoiletDetailsScreen(
     onSave: (String, Int) -> Unit = { _, _ -> }
 ) {
     var selectedIssue by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<BiotoiletIssueType?>(null) }
-    var userRating by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(4) }
+    var userRating by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     val strings = LocalEcoStrings.current
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -134,9 +115,7 @@ fun BiotoiletDetailsScreen(
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                PhotoHero(toilet)
                 HeaderCard(toilet)
-                FacilitiesCard(toilet)
                 Button(
                     onClick = onBuildRouteClick,
                     modifier = Modifier.fillMaxWidth().height(54.dp),
@@ -157,7 +136,6 @@ fun BiotoiletDetailsScreen(
                 )
                 if (saving) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (failed) Text(stringResource(R.string.note_failed), color = MaterialTheme.colorScheme.error)
-                ReviewsCard(toilet)
             }
         }
     }
@@ -167,7 +145,7 @@ fun BiotoiletDetailsScreen(
 private fun TopBar(onBackClick: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().height(60.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = onBackClick, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = EcoGreen)
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = androidx.compose.ui.res.stringResource(com.ecodala.R.string.navigate_back), tint = EcoGreen)
         }
         Text(LocalEcoStrings.current.biotoilets, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
@@ -200,28 +178,11 @@ private fun HeaderCard(toilet: Biotoilet) {
                 Text(toilet.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(toilet.address, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            StatusBadge(toilet.status)
         }
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Metric(Icons.Filled.LocationOn, if (toilet.distanceMeters > 0) "${toilet.distanceMeters} m" else "—", strings.distance, Modifier.weight(1f))
-            Metric(Icons.Filled.Star, if (toilet.cleanlinessRating > 0) String.format(java.util.Locale.getDefault(), "%.1f", toilet.cleanlinessRating) else "—", strings.cleanliness, Modifier.weight(1f))
-            Metric(Icons.Filled.Wc, strings.biotoiletTypeName(toilet.type), strings.type, Modifier.weight(1f))
-        }
+MapInfo(toilet.id, toilet.latitude, toilet.longitude, toilet.facts)
         Spacer(modifier = Modifier.height(10.dp))
-        Text("${strings.hours}: ${toilet.openingHours}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun FacilitiesCard(toilet: Biotoilet) {
-    val strings = LocalEcoStrings.current
-    InfoCard {
-        Text(strings.facilities, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(12.dp))
-        FacilityRow(Icons.Filled.WheelchairPickup, strings.accessible, toilet.isAccessible)
-        FacilityRow(Icons.Filled.FamilyRestroom, strings.familyFriendly, toilet.isFamilyFriendly)
-        FacilityRow(Icons.Filled.CheckCircle, strings.communityVerified, toilet.cleanlinessRating >= 4.0)
+        if (toilet.openingHours.isNotBlank()) Text("${strings.hours}: ${toilet.openingHours}", color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -268,7 +229,7 @@ private fun ReportCard(
         Spacer(modifier = Modifier.height(12.dp))
         Button(
             onClick = onSubmitReport,
-            enabled = selectedIssue != null,
+            enabled = selectedIssue != null && userRating > 0,
             modifier = Modifier.fillMaxWidth(),
             colors = ButtonDefaults.buttonColors(containerColor = EcoGreen),
             shape = RoundedCornerShape(12.dp)

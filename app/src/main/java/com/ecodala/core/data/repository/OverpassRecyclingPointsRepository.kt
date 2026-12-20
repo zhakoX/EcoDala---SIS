@@ -1,77 +1,34 @@
 package com.ecodala.core.data.repository
 
-import com.ecodala.core.data.remote.OverpassApi
-import com.ecodala.core.domain.repository.PointSnapshot
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.CancellationException
-import com.ecodala.core.data.remote.OverpassElement
-import com.ecodala.core.domain.model.RecyclingPoint
-import com.ecodala.core.domain.model.WasteType
-import com.ecodala.core.domain.repository.RecyclingPointsRepository
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import java.io.IOException
+import com.ecodala.core.domain.model.*
+import com.ecodala.core.domain.repository.*
 
-class OverpassRecyclingPointsRepository(
-    private val api: OverpassApi,
-    private val dao: PointDao,
-) : RecyclingPointsRepository {
-    private val mutex = Mutex()
+class OverpassRecyclingPointsRepository(private val source: MapSource) : RecyclingPointsRepository {
+    private var last = emptyList<RecyclingPoint>()
 
+    override suspend fun loadPoints(area: MapArea) =
+        source.load(MapCategory.Recycling, area, Place::toRecyclingPoint).also { last = it.points }
 
-    override suspend fun loadPoints(): PointSnapshot = mutex.withLock {
-        val points = try {
-            fetch()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val saved = cached()
-            if (saved.isEmpty()) throw e
-            return@withLock PointSnapshot(saved, offline = true)
-        }
-        dao.replace(points.map { it.toEntity() })
-        PointSnapshot(points, offline = false)
-    }
-
-    private suspend fun cached() = dao.observe().first().map { it.toDomain() }
-
-    private suspend fun fetch(): List<RecyclingPoint> {
-        val response = api.query(ALMATY_QUERY)
-        if (!response.remark.isNullOrBlank()) throw IOException(response.remark)
-        val elements = response.elements ?: throw IOException("Missing Overpass elements")
-        return elements.mapNotNull { it.toRecyclingPoint() }.distinctBy { it.id }
-    }
-
-    override suspend fun findPoint(id: String): RecyclingPoint? {
-        val points = cached().ifEmpty { loadPoints().points }
-        return points.firstOrNull { it.id == id }
-    }
+    override suspend fun findPoint(id: String) =
+        last.firstOrNull { it.id == id } ?: loadPoints().points.firstOrNull { it.id == id }
 }
 
-private val ALMATY_QUERY = """
-    [out:json][timeout:20];
-    nwr["amenity"="recycling"](43.12,76.75,43.38,77.10);
-    out center;
-""".trimIndent().lineSequence().joinToString("")
-
-private fun OverpassElement.toRecyclingPoint(): RecyclingPoint? {
-    val latitude = lat ?: center?.lat ?: return null
-    val longitude = lon ?: center?.lon ?: return null
-    val metadata = tags.orEmpty()
+private fun Place.toRecyclingPoint(): RecyclingPoint {
+    val latitude = position.latitude
+    val longitude = position.longitude
+    val metadata = tags
     fun accepts(vararg materials: String) = materials.any { metadata["recycling:$it"] == "yes" }
     return RecyclingPoint(
-        id = "osm-$type-$id",
-        name = metadata["name"] ?: metadata["operator"] ?: "Recycling point",
-        address = listOfNotNull(
-            metadata["addr:street"] ?: metadata["addr:place"],
-            metadata["addr:housenumber"],
-        ).joinToString(", "),
+        id = key,
+        facts = facts,
+        name = name,
+        address = address,
         phone = metadata["contact:phone"] ?: metadata["phone"].orEmpty(),
         openingHours = metadata["opening_hours"] ?: "",
         latitude = latitude,
         longitude = longitude,
-        rating = 0.0,
-        distanceMeters = 0,
+        rating = null,
+        distanceMeters = null,
         acceptedWasteTypes = buildList {
             if (accepts("plastic", "plastic_bottles", "plastic_packaging")) add(WasteType.Plastic)
             if (accepts("paper", "cardboard")) add(WasteType.Paper)
@@ -81,6 +38,6 @@ private fun OverpassElement.toRecyclingPoint(): RecyclingPoint? {
             if (accepts("organic", "green_waste")) add(WasteType.Organic)
             if (accepts("cans", "scrap_metal", "metal")) add(WasteType.Metal)
         },
-        rewardPoints = 0,
+        rewardPoints = null,
     )
 }

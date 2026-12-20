@@ -18,10 +18,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocalDrink
-import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Recycling
 import androidx.compose.material.icons.filled.Report
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Wc
 import androidx.compose.material.icons.filled.WineBar
 import androidx.compose.material.icons.filled.WaterDrop
@@ -46,9 +44,6 @@ import com.ecodala.core.localization.ecoReports
 import com.ecodala.core.localization.free
 import com.ecodala.core.localization.freeOnly
 import com.ecodala.core.localization.highSeverity
-import com.ecodala.core.localization.highlyRated
-import com.ecodala.core.localization.nearest
-import com.ecodala.core.localization.openNow
 import com.ecodala.core.localization.paid
 import com.ecodala.core.localization.refill
 import com.ecodala.core.localization.waterStations
@@ -74,6 +69,13 @@ internal fun WasteFilterRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         val strings = LocalEcoStrings.current
+        FilterChip(
+            label = mapText("Recycling", "Переработка", "Қайта өңдеу"),
+            icon = Icons.Filled.Recycling,
+            selected = selectedLayer == MapLayer.Recycling,
+            colors = simpleFilterColors(),
+            onClick = { onMapLayerSelected(MapLayer.Recycling) }
+        )
         FilterChip(
             label = strings.biotoilets,
             icon = Icons.Filled.Wc,
@@ -110,155 +112,141 @@ internal fun WasteFilterRow(
             ),
             onClick = { onMapLayerSelected(MapLayer.EcoReports) }
         )
-        if (selectedLayer == MapLayer.EcoReports) {
+    }
+    androidx.compose.runtime.key(selectedLayer) {
+        androidx.compose.foundation.layout.Spacer(Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            val strings = LocalEcoStrings.current
+            if (selectedLayer == MapLayer.EcoReports) {
+                FilterChip(
+                    label = strings.active,
+                    icon = Icons.Filled.Delete,
+                    selected = ecoReportFilter.activeOnly,
+                    colors = ecoReportFilterColors(),
+                    onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Active) }
+                )
+                FilterChip(
+                    label = strings.highSeverity,
+                    icon = Icons.Filled.Report,
+                    selected = ecoReportFilter.highSeverityOnly,
+                    colors = ecoReportFilterColors(),
+                    onClick = { onEcoReportFilterToggle(EcoReportFilterOption.HighSeverity) }
+                )
+                FilterChip(
+                    label = strings.ecoReportStatusName(EcoReportStatus.Verified),
+                    icon = Icons.Filled.CheckCircle,
+                    selected = ecoReportFilter.verifiedOnly,
+                    colors = ecoReportFilterColors(),
+                    onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Verified) }
+                )
+                FilterChip(
+                    label = strings.ecoReportStatusName(EcoReportStatus.Resolved),
+                    icon = Icons.Filled.CheckCircle,
+                    selected = ecoReportFilter.resolvedOnly,
+                    colors = ecoReportFilterColors(),
+                    onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Resolved) }
+                )
+                return@Row
+            }
+            if (selectedLayer == MapLayer.WaterStations) {
+                FilterChip(
+                    label = strings.freeOnly,
+                    icon = Icons.Filled.WaterDrop,
+                    selected = waterStationFilter.freeOnly,
+                    colors = waterFilterColors(),
+                    onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Free) }
+                )
+                FilterChip(
+                    label = "24/7",
+                    icon = Icons.Filled.CheckCircle,
+                    selected = waterStationFilter.listed24,
+                    colors = waterFilterColors(),
+                    onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Listed24) }
+                )
+                FilterChip(
+                    label = mapText("Bottle refill", "Набрать в бутылку", "Бөтелкеге құю"),
+                    icon = Icons.Filled.WaterDrop,
+                    selected = waterStationFilter.refillOnly,
+                    colors = waterFilterColors(),
+                    onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Refill) }
+                )
+                return@Row
+            }
+            if (selectedLayer == MapLayer.Biotoilets) {
+                FilterChip(
+                    label = strings.free,
+                    icon = Icons.Filled.Wc,
+                    selected = biotoiletFilter.freeOnly,
+                    colors = simpleFilterColors(),
+                    onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Free) }
+                )
+                FilterChip(
+                    label = strings.paid,
+                    icon = Icons.Filled.Wc,
+                    selected = biotoiletFilter.paidOnly,
+                    colors = simpleFilterColors(),
+                    onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Paid) }
+                )
+                FilterChip(
+                    label = strings.accessible,
+                    icon = Icons.Filled.CheckCircle,
+                    selected = biotoiletFilter.accessibleOnly,
+                    colors = simpleFilterColors(),
+                    onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Accessible) }
+                )
+                FilterChip(
+                    label = "24/7",
+                    icon = Icons.Filled.CheckCircle,
+                    selected = biotoiletFilter.listed24,
+                    colors = simpleFilterColors(),
+                    onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Listed24) }
+                )
+                return@Row
+            }
             FilterChip(
-                label = strings.active,
-                icon = Icons.Filled.Delete,
-                selected = ecoReportFilter.activeOnly,
-                colors = ecoReportFilterColors(),
-                onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Active) }
+                label = strings.all,
+                icon = Icons.Filled.Recycling,
+                selected = selectedWasteType == null,
+                colors = simpleFilterColors(),
+                onClick = { onWasteTypeSelected(null) }
             )
             FilterChip(
-                label = strings.highSeverity,
-                icon = Icons.Filled.Report,
-                selected = ecoReportFilter.highSeverityOnly,
-                colors = ecoReportFilterColors(),
-                onClick = { onEcoReportFilterToggle(EcoReportFilterOption.HighSeverity) }
+                label = strings.wasteTypeName(WasteType.Plastic),
+                icon = Icons.Filled.LocalDrink,
+                selected = selectedWasteType == WasteType.Plastic,
+                colors = WasteType.Plastic.filterChipColors(),
+                onClick = { onWasteTypeSelected(WasteType.Plastic) }
             )
             FilterChip(
-                label = strings.ecoReportStatusName(EcoReportStatus.Verified),
-                icon = Icons.Filled.CheckCircle,
-                selected = ecoReportFilter.verifiedOnly,
-                colors = ecoReportFilterColors(),
-                onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Verified) }
+                label = strings.wasteTypeName(WasteType.Glass),
+                icon = Icons.Filled.WineBar,
+                selected = selectedWasteType == WasteType.Glass,
+                colors = WasteType.Glass.filterChipColors(),
+                onClick = { onWasteTypeSelected(WasteType.Glass) }
             )
             FilterChip(
-                label = strings.ecoReportStatusName(EcoReportStatus.Resolved),
-                icon = Icons.Filled.CheckCircle,
-                selected = ecoReportFilter.resolvedOnly,
-                colors = ecoReportFilterColors(),
-                onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Resolved) }
+                label = strings.wasteTypeName(WasteType.Paper),
+                icon = Icons.AutoMirrored.Filled.InsertDriveFile,
+                selected = selectedWasteType == WasteType.Paper,
+                colors = WasteType.Paper.filterChipColors(),
+                onClick = { onWasteTypeSelected(WasteType.Paper) }
             )
             FilterChip(
-                label = strings.nearest,
-                icon = Icons.Filled.LocationOn,
-                selected = ecoReportFilter.nearestOnly,
-                colors = ecoReportFilterColors(),
-                onClick = { onEcoReportFilterToggle(EcoReportFilterOption.Nearest) }
+                label = strings.wasteTypeName(WasteType.Batteries),
+                icon = Icons.Filled.Recycling,
+                selected = selectedWasteType == WasteType.Batteries,
+                colors = WasteType.Batteries.filterChipColors(),
+                onClick = { onWasteTypeSelected(WasteType.Batteries) }
             )
-            return@Row
+            for (type in WasteType.values().filter { it !in setOf(WasteType.Plastic, WasteType.Paper, WasteType.Batteries, WasteType.Glass) }) {
+                FilterChip(label = strings.wasteTypeName(type), icon = Icons.Filled.Recycling,
+                    selected = selectedWasteType == type, colors = type.filterChipColors(),
+                    onClick = { onWasteTypeSelected(type) })
+            }
         }
-        if (selectedLayer == MapLayer.WaterStations) {
-            FilterChip(
-                label = strings.freeOnly,
-                icon = Icons.Filled.WaterDrop,
-                selected = waterStationFilter.freeOnly,
-                colors = waterFilterColors(),
-                onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Free) }
-            )
-            FilterChip(
-                label = strings.openNow,
-                icon = Icons.Filled.CheckCircle,
-                selected = waterStationFilter.openNowOnly,
-                colors = waterFilterColors(),
-                onClick = { onWaterStationFilterToggle(WaterStationFilterOption.OpenNow) }
-            )
-            FilterChip(
-                label = strings.highlyRated,
-                icon = Icons.Filled.Star,
-                selected = waterStationFilter.highlyRatedOnly,
-                colors = waterFilterColors(),
-                onClick = { onWaterStationFilterToggle(WaterStationFilterOption.HighlyRated) }
-            )
-            FilterChip(
-                label = strings.nearest,
-                icon = Icons.Filled.LocationOn,
-                selected = waterStationFilter.nearestOnly,
-                colors = waterFilterColors(),
-                onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Nearest) }
-            )
-            FilterChip(
-                label = strings.refill,
-                icon = Icons.Filled.WaterDrop,
-                selected = waterStationFilter.refillOnly,
-                colors = waterFilterColors(),
-                onClick = { onWaterStationFilterToggle(WaterStationFilterOption.Refill) }
-            )
-            return@Row
-        }
-        if (selectedLayer == MapLayer.Biotoilets) {
-            FilterChip(
-                label = strings.free,
-                icon = Icons.Filled.Wc,
-                selected = biotoiletFilter.freeOnly,
-                colors = simpleFilterColors(),
-                onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Free) }
-            )
-            FilterChip(
-                label = strings.paid,
-                icon = Icons.Filled.Wc,
-                selected = biotoiletFilter.paidOnly,
-                colors = simpleFilterColors(),
-                onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Paid) }
-            )
-            FilterChip(
-                label = strings.accessible,
-                icon = Icons.Filled.CheckCircle,
-                selected = biotoiletFilter.accessibleOnly,
-                colors = simpleFilterColors(),
-                onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.Accessible) }
-            )
-            FilterChip(
-                label = strings.highlyRated,
-                icon = Icons.Filled.Star,
-                selected = biotoiletFilter.highlyRatedOnly,
-                colors = simpleFilterColors(),
-                onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.HighlyRated) }
-            )
-            FilterChip(
-                label = strings.openNow,
-                icon = Icons.Filled.CheckCircle,
-                selected = biotoiletFilter.openNowOnly,
-                colors = simpleFilterColors(),
-                onClick = { onBiotoiletFilterToggle(BiotoiletFilterOption.OpenNow) }
-            )
-            return@Row
-        }
-        FilterChip(
-            label = strings.all,
-            icon = Icons.Filled.Recycling,
-            selected = selectedWasteType == null,
-            colors = simpleFilterColors(),
-            onClick = { onWasteTypeSelected(null) }
-        )
-        FilterChip(
-            label = strings.wasteTypeName(WasteType.Plastic),
-            icon = Icons.Filled.LocalDrink,
-            selected = selectedWasteType == WasteType.Plastic,
-            colors = WasteType.Plastic.filterChipColors(),
-            onClick = { onWasteTypeSelected(WasteType.Plastic) }
-        )
-        FilterChip(
-            label = strings.wasteTypeName(WasteType.Glass),
-            icon = Icons.Filled.WineBar,
-            selected = selectedWasteType == WasteType.Glass,
-            colors = WasteType.Glass.filterChipColors(),
-            onClick = { onWasteTypeSelected(WasteType.Glass) }
-        )
-        FilterChip(
-            label = strings.wasteTypeName(WasteType.Paper),
-            icon = Icons.AutoMirrored.Filled.InsertDriveFile,
-            selected = selectedWasteType == WasteType.Paper,
-            colors = WasteType.Paper.filterChipColors(),
-            onClick = { onWasteTypeSelected(WasteType.Paper) }
-        )
-        FilterChip(
-            label = strings.wasteTypeName(WasteType.Batteries),
-            icon = Icons.Filled.Recycling,
-            selected = selectedWasteType == WasteType.Batteries,
-            colors = WasteType.Batteries.filterChipColors(),
-            onClick = { onWasteTypeSelected(WasteType.Batteries) }
-        )
     }
 }
 

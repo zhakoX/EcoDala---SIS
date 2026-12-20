@@ -1,9 +1,6 @@
 package com.ecodala.core.data.repository
 
 import androidx.room.*
-import com.ecodala.core.domain.model.RecyclingPoint
-import com.ecodala.core.domain.model.WasteType
-import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "points")
 data class PointEntity(
@@ -18,37 +15,27 @@ data class PointEntity(
     val distanceMeters: Int,
     val materials: String,
     val rewardPoints: Int
-) {
-    fun toDomain() = RecyclingPoint(
-        id, name, address, phone, openingHours, latitude, longitude, rating, distanceMeters,
-        materials.split(",").filter(String::isNotEmpty).map(WasteType::valueOf), rewardPoints
-    )
-}
-
-fun RecyclingPoint.toEntity() = PointEntity(
-    id, name, address, phone, openingHours, latitude, longitude, rating, distanceMeters,
-    acceptedWasteTypes.joinToString(",") { it.name }, rewardPoints
 )
 
-@Dao
-abstract class PointDao {
-    @Query("SELECT * FROM points ORDER BY rowid")
-    abstract fun observe(): Flow<List<PointEntity>>
+@Entity(tableName = "map_cache")
+data class MapCache(@PrimaryKey val query: String, val received: Long, val json: String)
 
-    @Query("DELETE FROM points")
-    abstract suspend fun clear()
-
-    @Insert
-    abstract suspend fun insert(rows: List<PointEntity>)
-
-    @Transaction
-    open suspend fun replace(rows: List<PointEntity>) {
-        clear()
-        insert(rows)
+val mapMigration = object : androidx.room.migration.Migration(1, 2) {
+    override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS map_cache (query TEXT NOT NULL PRIMARY KEY, received INTEGER NOT NULL, json TEXT NOT NULL)")
     }
 }
 
-@Database(entities = [PointEntity::class], version = 1, exportSchema = false)
+@Dao
+abstract class PointDao {
+    @Query("SELECT * FROM map_cache WHERE query = :key")
+    abstract suspend fun cached(key: String): MapCache?
+
+    @Insert(onConflict = androidx.room.OnConflictStrategy.REPLACE)
+    abstract suspend fun save(row: MapCache)
+}
+
+@Database(entities = [PointEntity::class, MapCache::class], version = 2, exportSchema = false)
 abstract class PointDatabase : RoomDatabase() {
     abstract fun points(): PointDao
 }

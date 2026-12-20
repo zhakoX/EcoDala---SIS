@@ -1,30 +1,6 @@
 <resources>
     <string name="app_name">EcoDala</string>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     <string name="capture_photo">Take photo</string>
     <string name="manual_category">Take a photo and choose the waste category yourself.</string>
     <string name="remove_photo">Remove photo</string>
@@ -92,4 +68,30 @@
     <string name="data_issue">Data unavailable</string>
     <string name="data_refresh">Loading…</string>
     <string name="saved_empty">No recycling activity yet</string>
+    <string name="materials_unknown">Materials are not listed. Check with the collection point before visiting.</string>
+    <string name="sync_wait">Waiting for confirmation. You can leave. Check History before submitting again.</string>
+    <string name="leave_pending">Leave this screen? The submission may still sync. Check History before submitting again.</string>
+    <string name="tree_preview">Level preview</string>
+    <string name="your_location">My location</string>
+    <string name="unit_kg">kg</string>
+    <string name="unit_pcs">pcs</string>
+    <string name="unit_bag">bag</string>
+    <string name="provider_unavailable">Sign-in with %1$s is not configured. Use email and password.</string>
+    <string name="account_data_info">EcoDala uses Firebase Authentication for your account and Cloud Firestore for recycling records. Points and challenges are calculated from these records.</string>
+    <string name="permission_info">Location and camera access depend on your permission. You can change permissions in Android settings.</string>
+    <string name="email_pending">Confirm the link sent to your new email address to complete the change.</string>
+    <string name="history_points">Submission points</string>
+    <string name="tree_level_label">Tree level</string>
+    <string name="progress_plastic">Recycle 5 plastic items</string>
+    <string name="progress_daily">Record one recycling submission</string>
+    <string name="progress_weekly">Record three recycling submissions</string>
+    <string name="progress_month">This month</string>
+    <string name="rank_my_rank">My rank</string>
+    <string name="rank_participants">Participants: %1$d</string>
+    <string name="rank_choose_faculty">Choose faculty</string>
+    <string name="rank_none">No faculty</string>
+    <string name="rank_save_failed">Could not confirm the change. Try again.</string>
+    <string name="rank_points_total">%1$d pts</string>
+    <string name="rank_you">You</string>
+    <string name="rank_faculty_empty">Select a faculty to join the faculty ranking.</string>
 </resources>

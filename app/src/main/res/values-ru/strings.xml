@@ -1,30 +1,6 @@
 <resources>
     <string name="app_name">EcoDala</string>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     <string name="capture_photo">Сделать фото</string>
     <string name="manual_category">Сделайте фото и выберите категорию отходов вручную.</string>
     <string name="remove_photo">Убрать фото</string>
@@ -92,4 +68,30 @@
     <string name="data_issue">Данные недоступны</string>
     <string name="data_refresh">Загрузка…</string>
     <string name="saved_empty">Пока нет сдач отходов</string>
+    <string name="materials_unknown">Материалы не указаны. Уточните условия приёма перед поездкой.</string>
+    <string name="sync_wait">Ждём подтверждения. Можно выйти. Перед повторной сдачей проверьте историю.</string>
+    <string name="leave_pending">Выйти? Запись может синхронизироваться позже. Перед повторной отправкой проверьте историю.</string>
+    <string name="tree_preview">Просмотр уровней</string>
+    <string name="your_location">Моё местоположение</string>
+    <string name="unit_kg">кг</string>
+    <string name="unit_pcs">шт.</string>
+    <string name="unit_bag">мешок</string>
+    <string name="provider_unavailable">Вход через %1$s не настроен. Используйте почту и пароль.</string>
+    <string name="account_data_info">EcoDala использует Firebase Authentication для аккаунта и Cloud Firestore для записей о переработке. По ним рассчитываются баллы и прогресс заданий.</string>
+    <string name="permission_info">Доступ к геолокации и камере зависит от вашего разрешения. Разрешения можно изменить в настройках Android.</string>
+    <string name="email_pending">Для смены почты перейдите по ссылке в письме на новый адрес.</string>
+    <string name="history_points">За сдачу</string>
+    <string name="tree_level_label">Уровень дерева</string>
+    <string name="progress_plastic">Сдайте 5 пластиковых предметов</string>
+    <string name="progress_daily">Зарегистрируйте одну сдачу</string>
+    <string name="progress_weekly">Зарегистрируйте три сдачи</string>
+    <string name="progress_month">За месяц</string>
+    <string name="rank_my_rank">Моё место</string>
+    <string name="rank_participants">Участников: %1$d</string>
+    <string name="rank_choose_faculty">Выберите факультет</string>
+    <string name="rank_none">Без факультета</string>
+    <string name="rank_save_failed">Не удалось подтвердить изменение. Повторите попытку.</string>
+    <string name="rank_points_total">%1$d балл.</string>
+    <string name="rank_you">Вы</string>
+    <string name="rank_faculty_empty">Выберите факультет, чтобы участвовать в рейтинге факультетов.</string>
 </resources>

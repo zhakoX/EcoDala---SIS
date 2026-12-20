@@ -118,7 +118,7 @@ internal fun OpenStreetMapView(
                         snippet = point.address
                         icon = createWasteMarkerIcon(
                             context = context,
-                            wasteType = point.acceptedWasteTypes.firstOrNull() ?: WasteType.Plastic,
+                            wasteType = point.acceptedWasteTypes.firstOrNull(),
                             selected = isSelected
                         )
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
@@ -192,7 +192,7 @@ internal fun OpenStreetMapView(
 
 private fun createWasteMarkerIcon(
     context: Context,
-    wasteType: WasteType,
+    wasteType: WasteType?,
     selected: Boolean
 ): BitmapDrawable {
     val width = if (selected) 74 else 62
@@ -202,7 +202,7 @@ private fun createWasteMarkerIcon(
     val circleCenterY = circleRadius + 7f
     val bitmap = createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = AndroidCanvas(bitmap)
-    val markerColor = wasteType.markerColor()
+    val markerColor = wasteType?.markerColor() ?: android.graphics.Color.rgb(57, 92, 77)
 
     val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = markerColor
@@ -231,7 +231,7 @@ private fun createWasteMarkerIcon(
     canvas.drawPath(pointer, fillPaint)
     canvas.drawCircle(centerX, circleCenterY, circleRadius, fillPaint)
     canvas.drawCircle(centerX, circleCenterY, circleRadius, strokePaint)
-    canvas.drawText(wasteType.markerLetter(), centerX, circleCenterY + 8f, symbolPaint)
+    canvas.drawText(wasteType?.markerLetter() ?: "♻", centerX, circleCenterY + 8f, symbolPaint)
 
     return bitmap.toDrawable(context.resources)
 }

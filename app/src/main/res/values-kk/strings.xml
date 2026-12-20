@@ -1,30 +1,6 @@
 <resources>
     <string name="app_name">EcoDala</string>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     <string name="capture_photo">Фотоға түсіру</string>
     <string name="manual_category">Фотоға түсіріп, қалдық санатын өзіңіз таңдаңыз.</string>
     <string name="remove_photo">Фотосуретті алып тастау</string>
@@ -92,4 +68,30 @@
     <string name="data_issue">Деректер қолжетімсіз</string>
     <string name="data_refresh">Жүктелуде…</string>
     <string name="saved_empty">Әзірге қалдық тапсырылмады</string>
+    <string name="materials_unknown">Материалдар көрсетілмеген. Бармас бұрын қабылдау шарттарын нақтылаңыз.</string>
+    <string name="sync_wait">Растауды күтіп тұрмыз. Шығуға болады. Қайта жібермес бұрын тарихты тексеріңіз.</string>
+    <string name="leave_pending">Шығасыз ба? Жазба кейін сақталуы мүмкін. Қайта жібермес бұрын тарихты тексеріңіз.</string>
+    <string name="tree_preview">Деңгейлерді қарау</string>
+    <string name="your_location">Менің орным</string>
+    <string name="unit_kg">кг</string>
+    <string name="unit_pcs">дана</string>
+    <string name="unit_bag">қап</string>
+    <string name="provider_unavailable">%1$s арқылы кіру бапталмаған. Электрондық пошта мен құпиясөзді пайдаланыңыз.</string>
+    <string name="account_data_info">EcoDala тіркелгі үшін Firebase Authentication, ал қайта өңдеу жазбалары үшін Cloud Firestore қолданады. Ұпайлар мен тапсырма барысы осы жазбалардан есептеледі.</string>
+    <string name="permission_info">Орналасқан жер мен камераға рұқсатты Android баптауларынан өзгертуге болады.</string>
+    <string name="email_pending">Поштаны өзгерту үшін жаңа мекенжайға жіберілген сілтемені ашыңыз.</string>
+    <string name="history_points">Тапсыру ұпайы</string>
+    <string name="tree_level_label">Ағаш деңгейі</string>
+    <string name="progress_plastic">5 пластик зат тапсырыңыз</string>
+    <string name="progress_daily">Бір тапсыруды тіркеңіз</string>
+    <string name="progress_weekly">Үш тапсыруды тіркеңіз</string>
+    <string name="progress_month">Осы айда</string>
+    <string name="rank_my_rank">Менің орным</string>
+    <string name="rank_participants">Қатысушылар: %1$d</string>
+    <string name="rank_choose_faculty">Факультетті таңдаңыз</string>
+    <string name="rank_none">Факультетсіз</string>
+    <string name="rank_save_failed">Өзгеріс расталмады. Қайталап көріңіз.</string>
+    <string name="rank_points_total">%1$d ұпай</string>
+    <string name="rank_you">Сіз</string>
+    <string name="rank_faculty_empty">Факультеттер рейтингіне қатысу үшін факультетті таңдаңыз.</string>
 </resources>

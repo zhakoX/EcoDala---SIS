@@ -1,13 +1,11 @@
 package com.ecodala.feature.map.presentation
 
 import com.ecodala.core.ui.theme.EcoPalette
-import com.ecodala.core.ui.theme.EcoTypeScale
 import android.content.Context
 import android.content.Intent
 import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -29,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Phone
@@ -75,9 +71,6 @@ import com.ecodala.core.ui.theme.EcoGreen
 @Composable
 fun RecyclingPointDetailsRoute(
     onBackClick: () -> Unit,
-    onBuildRouteClick: () -> Unit,
-    onCallClick: () -> Unit,
-    onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: RecyclingPointDetailsViewModel = koinViewModel()
 ) {
@@ -93,9 +86,8 @@ fun RecyclingPointDetailsRoute(
     uiState.point?.let { point ->
         RecyclingPointDetailsScreen(
             point = point,
-            sustainableFact = uiState.sustainableFact,
             onBackClick = onBackClick,
-            onBuildRouteClick = onBuildRouteClick,
+            onBuildRouteClick = { context.directions(point.latitude, point.longitude) },
             onCallClick = { context.openDialer(point.phone) },
             onShareClick = { context.sharePoint(point) },
             modifier = modifier
@@ -106,7 +98,6 @@ fun RecyclingPointDetailsRoute(
 @Composable
 fun RecyclingPointDetailsScreen(
     point: RecyclingPoint,
-    sustainableFact: String,
     onBackClick: () -> Unit,
     onBuildRouteClick: () -> Unit,
     onCallClick: () -> Unit,
@@ -145,25 +136,16 @@ fun RecyclingPointDetailsScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                PointInfoRow(Icons.Filled.LocationOn, point.address)
-                Spacer(modifier = Modifier.height(9.dp))
-                PointInfoRow(Icons.Filled.Phone, point.phone)
-                Spacer(modifier = Modifier.height(9.dp))
-                PointInfoRow(
-                    icon = Icons.Filled.AccessTime,
-                    text = point.openingHours,
-                    trailing = {
-                        Text(
-                            text = LocalEcoStrings.current.open,
-                            modifier = Modifier
-                                .background(EcoPalette.Green90Variant2, RoundedCornerShape(20.dp))
-                                .padding(horizontal = 9.dp, vertical = 4.dp),
-                            color = EcoGreen,
-                            fontSize = EcoTypeScale.Size10,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                )
+                PointInfoRow(Icons.Filled.LocationOn, point.locationLabel())
+                MapInfo(point.id, point.latitude, point.longitude, point.facts)
+                if (point.phone.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    PointInfoRow(Icons.Filled.Phone, point.phone)
+                }
+                if (point.openingHours.isNotBlank()) {
+                    Spacer(Modifier.height(8.dp))
+                    PointInfoRow(Icons.Filled.AccessTime, point.openingHours)
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -176,11 +158,14 @@ fun RecyclingPointDetailsScreen(
 
                 Spacer(modifier = Modifier.height(14.dp))
 
-                AcceptedWasteGrid(types = point.acceptedWasteTypes)
+                if (point.acceptedWasteTypes.isEmpty()) {
+                    Text(androidx.compose.ui.res.stringResource(com.ecodala.R.string.materials_unknown),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    AcceptedWasteGrid(types = point.acceptedWasteTypes)
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
-
-                SustainableFactCard(text = sustainableFact)
 
                 Spacer(modifier = Modifier.height(18.dp))
 
@@ -210,7 +195,7 @@ fun RecyclingPointDetailsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedActionButton(
+                    if (point.phone.isNotBlank()) OutlinedActionButton(
                         label = LocalEcoStrings.current.call,
                         icon = Icons.Filled.Call,
                         onClick = onCallClick,
@@ -256,49 +241,34 @@ private fun FacilityHero() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(206.dp)
+            .height(124.dp)
             .background(EcoPalette.Green90),
         contentAlignment = Alignment.BottomEnd
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             drawFacilityImage()
         }
-        Text(
-            text = "1 / 3",
-            modifier = Modifier
-                .padding(18.dp)
-                .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 12.dp, vertical = 5.dp),
-            color = Color.White,
-            fontSize = EcoTypeScale.Size12,
-            fontWeight = FontWeight.Bold
-        )
     }
 }
 
 @Composable
 private fun PointInfoRow(
     icon: ImageVector,
-    text: String,
-    trailing: @Composable (() -> Unit)? = null
+    text: String
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(18.dp)
         )
         Spacer(modifier = Modifier.size(10.dp))
         Text(
             text = text,
-            color = EcoPalette.Neutral32,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium
         )
-        if (trailing != null) {
-            Spacer(modifier = Modifier.size(10.dp))
-            trailing()
-        }
     }
 }
 
@@ -362,44 +332,9 @@ private fun WasteTypeCard(
         Icon(
             imageVector = Icons.Filled.CheckCircle,
             contentDescription = null,
-            tint = EcoGreen,
+            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(17.dp)
         )
-    }
-}
-
-@Composable
-private fun SustainableFactCard(text: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(EcoPalette.Green93)
-            .border(1.dp, EcoPalette.Green82, RoundedCornerShape(14.dp))
-            .padding(16.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Info,
-            contentDescription = null,
-            tint = EcoGreen,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.size(14.dp))
-        Column {
-            Text(
-                text = LocalEcoStrings.current.sustainableFact,
-                color = EcoPalette.Green30Variant3,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.height(5.dp))
-            Text(
-                text = text,
-                color = EcoPalette.Green37Variant2,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
     }
 }
 
@@ -414,7 +349,7 @@ private fun OutlinedActionButton(
         onClick = onClick,
         modifier = modifier.height(50.dp),
         shape = RoundedCornerShape(10.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = EcoGreen)
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary)
     ) {
         Icon(
             imageVector = icon,
@@ -497,7 +432,11 @@ private fun DrawScope.drawFacilityImage() {
 
 private fun Context.openDialer(phone: String) {
     val intent = Intent(Intent.ACTION_DIAL, "tel:$phone".toUri())
-    startActivity(intent)
+    try {
+        startActivity(intent)
+    } catch (_: android.content.ActivityNotFoundException) {
+        android.widget.Toast.makeText(this, phone, android.widget.Toast.LENGTH_LONG).show()
+    }
 }
 
 private fun Context.sharePoint(point: RecyclingPoint) {
@@ -516,7 +455,6 @@ private fun RecyclingPointDetailsScreenPreview() {
     EcoDalaTheme(darkTheme = androidx.compose.foundation.isSystemInDarkTheme()) {
         RecyclingPointDetailsScreen(
             point = DummyEcoData.recyclingPoints.first(),
-            sustainableFact = "Recycling one ton of paper saves about 17 trees and thousands of liters of water.",
             onBackClick = {},
             onBuildRouteClick = {},
             onCallClick = {},

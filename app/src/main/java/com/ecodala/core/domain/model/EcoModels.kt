@@ -19,10 +19,11 @@ data class RecyclingPoint(
     val openingHours: String,
     val latitude: Double,
     val longitude: Double,
-    val rating: Double,
-    val distanceMeters: Int,
+    val rating: Double?,
+    val distanceMeters: Int?,
     val acceptedWasteTypes: List<WasteType>,
-    val rewardPoints: Int
+    val rewardPoints: Int?,
+    val facts: MapFacts? = null
 )
 
 data class Biotoilet(
@@ -32,14 +33,15 @@ data class Biotoilet(
     val address: String,
     val latitude: Double,
     val longitude: Double,
-    val distanceMeters: Int,
+    val distanceMeters: Int?,
     val openingHours: String,
     val status: BiotoiletStatus,
     val type: BiotoiletType,
-    val isAccessible: Boolean,
-    val isFamilyFriendly: Boolean,
-    val cleanlinessRating: Double,
-    val reviews: List<BiotoiletReview>
+    val isAccessible: Boolean?,
+    val isFamilyFriendly: Boolean?,
+    val cleanlinessRating: Double?,
+    val reviews: List<BiotoiletReview>,
+    val facts: MapFacts? = null
 )
 
 enum class BiotoiletStatus {
@@ -76,12 +78,13 @@ data class WaterStation(
     val address: String,
     val latitude: Double,
     val longitude: Double,
-    val distanceMeters: Int,
+    val distanceMeters: Int?,
     val workingHours: String,
     val waterType: WaterStationType,
     val status: WaterStationStatus,
-    val rating: Double,
-    val reviews: List<WaterStationReview>
+    val rating: Double?,
+    val reviews: List<WaterStationReview>,
+    val facts: MapFacts? = null
 )
 
 enum class WaterStationType {

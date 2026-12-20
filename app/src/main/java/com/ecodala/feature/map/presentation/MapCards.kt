@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PedalBike
 import androidx.compose.material.icons.filled.Recycling
-import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.LocalTaxi
 import androidx.compose.material.icons.filled.TwoWheeler
 import androidx.compose.material.icons.filled.Wc
@@ -50,20 +49,14 @@ import com.ecodala.core.domain.model.EcoReport
 import com.ecodala.core.domain.model.WaterStation
 import com.ecodala.core.localization.LocalEcoStrings
 import com.ecodala.core.localization.access
-import com.ecodala.core.localization.accessible
-import com.ecodala.core.localization.biotoiletStatusName
 import com.ecodala.core.localization.biotoiletTypeName
 import com.ecodala.core.localization.distance
 import com.ecodala.core.localization.ecoReportSeverityName
 import com.ecodala.core.localization.ecoReportStatusName
-import com.ecodala.core.localization.family
 import com.ecodala.core.localization.hours
-import com.ecodala.core.localization.limited
 import com.ecodala.core.localization.openDetails
 import com.ecodala.core.localization.openReport
-import com.ecodala.core.localization.standard
 import com.ecodala.core.localization.type
-import com.ecodala.core.localization.waterStationStatusName
 import com.ecodala.core.localization.waterStationTypeName
 import com.ecodala.core.ui.theme.EcoGreen
 import kotlin.math.roundToInt
@@ -136,13 +129,13 @@ internal fun RecyclingPointPreviewCard(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = point.name.replace("Green ", "GreenPoint "),
+                        text = point.name,
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = strings.openUntil,
+                        text = point.locationLabel(),
                         color = EcoPalette.Neutral43,
                         style = MaterialTheme.typography.bodyMedium
                     )
@@ -151,7 +144,7 @@ internal fun RecyclingPointPreviewCard(
                 Box(
                     modifier = Modifier
                         .size(46.dp)
-                        .background(EcoGreen, CircleShape),
+                        .background(EcoGreen, CircleShape).clickable(onClick = onClick),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -166,7 +159,7 @@ internal fun RecyclingPointPreviewCard(
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        imageVector = Icons.Filled.Star,
+                        imageVector = Icons.Filled.LocationOn,
                         contentDescription = null,
                         tint = EcoGreen,
                         modifier = Modifier.size(15.dp)
@@ -184,7 +177,7 @@ internal fun RecyclingPointPreviewCard(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    imageVector = Icons.Filled.Star,
+                    imageVector = Icons.Filled.LocationOn,
                     contentDescription = null,
                     tint = EcoGreen,
                     modifier = Modifier.size(17.dp)
@@ -201,12 +194,12 @@ internal fun RecyclingPointPreviewCard(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 InfoTile(
                     title = strings.acceptedItems,
-                    value = point.acceptedWasteTypes.take(3).joinToString(", ") { strings.wasteTypeName(it) },
+                    value = point.acceptedWasteTypes.take(3).joinToString(", ") { strings.wasteTypeName(it) }.ifBlank { "—" },
                     modifier = Modifier.weight(1f)
                 )
                 InfoTile(
-                    title = strings.reward,
-                    value = strings.points(point.rewardPoints),
+                    title = strings.hours,
+                    value = point.openingHours.ifBlank { "—" },
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -215,13 +208,13 @@ internal fun RecyclingPointPreviewCard(
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 MapCardActionButton(
-                    label = "Route",
+                    label = mapText("Route", "Маршрут", "Бағыт"),
                     icon = Icons.Filled.LocationOn,
                     onClick = onRouteClick,
                     modifier = Modifier.weight(1f)
                 )
                 MapCardActionButton(
-                    label = "Details",
+                    label = strings.openDetails,
                     icon = Icons.AutoMirrored.Filled.ArrowForward,
                     onClick = onClick,
                     modifier = Modifier.weight(1f)
@@ -329,32 +322,22 @@ internal fun BiotoiletPreviewCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${strings.biotoiletStatusName(toilet.status)} • ${strings.biotoiletTypeName(toilet.type)} • ${distanceLabel(toilet.distanceMeters)}",
+                        text = "${strings.biotoiletTypeName(toilet.type)} • ${distanceLabel(toilet.distanceMeters)}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-                Text(
-                    text = ratingLabel(toilet.cleanlinessRating),
-                    color = EcoGreen,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 InfoTile(
                     title = strings.hours,
-                    value = toilet.openingHours,
+                    value = toilet.openingHours.ifBlank { "—" },
                     modifier = Modifier.weight(1f)
                 )
                 InfoTile(
                     title = strings.access,
-                    value = buildString {
-                        append(if (toilet.isAccessible) strings.accessible else strings.limited)
-                        append(", ")
-                        append(if (toilet.isFamilyFriendly) strings.family else strings.standard)
-                    },
+                    value = toilet.facts?.access ?: "—",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -423,17 +406,11 @@ internal fun WaterStationPreviewCard(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${strings.waterStationStatusName(station.status)} • ${strings.waterStationTypeName(station.waterType)} • ${distanceLabel(station.distanceMeters)}",
+                        text = "${strings.waterStationTypeName(station.waterType)} • ${distanceLabel(station.distanceMeters)}",
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-                Text(
-                    text = ratingLabel(station.rating),
-                    color = EcoPalette.Blue46,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
             Spacer(modifier = Modifier.height(12.dp))
             MapCardActionButton(
@@ -550,7 +527,7 @@ private fun RouteEstimateSection(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            RouteMode.values().forEach { mode ->
+            RouteMode.values().filter { it.profile != null }.forEach { mode ->
                 RouteModeChip(
                     mode = mode,
                     selected = selectedMode == mode,
@@ -580,7 +557,7 @@ private fun RouteEstimateSection(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                RouteMetricTile(LocalEcoStrings.current.distance, formatDistance(streetRoute.distanceMeters / 1000), Modifier.weight(1f))
+                RouteMetricTile("OSRM · " + LocalEcoStrings.current.distance, formatDistance(streetRoute.distanceMeters / 1000), Modifier.weight(1f))
                 RouteMetricTile(stringResource(R.string.route_time), "≈ ${(streetRoute.durationSeconds / 60).roundToInt()} min", Modifier.weight(1f))
             }
         }
@@ -693,9 +670,4 @@ private fun formatDistance(kilometers: Double): String =
     if (kilometers < 1) "${(kilometers * 1000).roundToInt()} m"
     else String.format(java.util.Locale.getDefault(), "%.1f km", kilometers)
 
-private fun distanceLabel(meters: Int): String = if (meters > 0) formatDistance(meters / 1000.0) else "—"
-
-private fun ratingLabel(rating: Double): String =
-    if (rating > 0) String.format(java.util.Locale.getDefault(), "%.1f", rating) else "—"
-
-private fun pointSummary(point: RecyclingPoint): String = "${ratingLabel(point.rating)} • ${distanceLabel(point.distanceMeters)}"
+private fun pointSummary(point: RecyclingPoint) = distanceLabel(point.distanceMeters)

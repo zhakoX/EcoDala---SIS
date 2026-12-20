@@ -240,10 +240,6 @@ fun MapScreen(
     val context = LocalContext.current
     val routingState = uiState.streetRouteState
     var showPointList by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    if (showPointList) RecyclingPointList(uiState, onRetryClick, { showPointList = false }) { point ->
-        showPointList = false
-        onPointClick(point)
-    }
     val lifecycleOwner = LocalLifecycleOwner.current
     var hasLocationPermission by remember {
         mutableStateOf(context.hasLocationPermission())
@@ -257,9 +253,23 @@ fun MapScreen(
     var locationServiceDisabled by remember {
         mutableStateOf(hasLocationPermission && !deviceLocationEnabled)
     }
-    val initialPoint = uiState.selectedPoint ?: uiState.filteredPoints.firstOrNull()
-    val initialBiotoilet = uiState.selectedBiotoilet ?: uiState.filteredBiotoilets.firstOrNull()
-    val initialWaterStation = uiState.selectedWaterStation ?: uiState.filteredWaterStations.firstOrNull()
+    val locatedState = remember(uiState, userLocation, hasLocationPermission, deviceLocationEnabled) {
+        val fix = userLocation?.takeIf { hasLocationPermission && deviceLocationEnabled }
+        uiState.located(fix?.let { com.ecodala.core.domain.model.MapPosition(it.latitude, it.longitude) })
+    }
+    if (showPointList) {
+        RecyclingPointList(
+            state = locatedState,
+            retry = onRetryClick,
+            close = { showPointList = false },
+            openToilet = { showPointList = false; onBiotoiletClick(it) },
+            openWater = { showPointList = false; onWaterStationClick(it) },
+            open = { showPointList = false; onPointClick(it) }
+        )
+    }
+    val initialPoint = uiState.selectedPoint ?: locatedState.filteredPoints.firstOrNull()
+    val initialBiotoilet = uiState.selectedBiotoilet ?: locatedState.filteredBiotoilets.firstOrNull()
+    val initialWaterStation = uiState.selectedWaterStation ?: locatedState.filteredWaterStations.firstOrNull()
     val initialEcoReport = uiState.selectedEcoReport ?: uiState.filteredEcoReports.firstOrNull()
     val initialGeoPoint = when (uiState.mapLayer) {
         MapLayer.Biotoilets -> initialBiotoilet?.toGeoPoint() ?: GeoPoint(43.238949, 76.889709)
@@ -459,9 +469,9 @@ fun MapScreen(
         OpenStreetMapView(
             modifier = Modifier.fillMaxSize(),
             initialCenter = initialGeoPoint,
-            points = if (uiState.mapLayer == MapLayer.Recycling) uiState.filteredPoints else emptyList(),
-            biotoilets = if (uiState.mapLayer == MapLayer.Biotoilets) uiState.filteredBiotoilets else emptyList(),
-            waterStations = if (uiState.mapLayer == MapLayer.WaterStations) uiState.filteredWaterStations else emptyList(),
+            points = if (uiState.mapLayer == MapLayer.Recycling) locatedState.filteredPoints else emptyList(),
+            biotoilets = if (uiState.mapLayer == MapLayer.Biotoilets) locatedState.filteredBiotoilets else emptyList(),
+            waterStations = if (uiState.mapLayer == MapLayer.WaterStations) locatedState.filteredWaterStations else emptyList(),
             ecoReports = if (uiState.mapLayer == MapLayer.EcoReports) uiState.filteredEcoReports else emptyList(),
             selectedPoint = if (uiState.mapLayer == MapLayer.Recycling) uiState.selectedPoint else null,
             selectedBiotoilet = uiState.selectedBiotoilet,
@@ -517,27 +527,24 @@ fun MapScreen(
 
             if (uiState.isLoading) {
                 Spacer(modifier = Modifier.height(12.dp))
-                EcoInlineLoading(label = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_refresh))
+                EcoInlineLoading(label = "Refreshing map data...")
             }
 
-            if (uiState.mapLayer == MapLayer.Recycling && uiState.offline && !uiState.isLoading) {
-                SavedPoints(onRetryClick)
-            }
-            uiState.errorMessage?.let {
+            uiState.errorMessage?.let { message ->
                 Spacer(modifier = Modifier.height(12.dp))
                 EcoErrorState(
-                    message = androidx.compose.ui.res.stringResource(com.ecodala.R.string.data_failed),
+                    message = "Showing saved data where available. $message",
                     onRetryClick = onRetryClick
                 )
             }
         }
 
-        if (!uiState.isLoading && uiState.errorMessage == null && (
-            (uiState.mapLayer == MapLayer.Recycling && uiState.filteredPoints.isEmpty()) ||
-            (uiState.mapLayer == MapLayer.Biotoilets && uiState.filteredBiotoilets.isEmpty()) ||
-            (uiState.mapLayer == MapLayer.WaterStations && uiState.filteredWaterStations.isEmpty()) ||
+        if (
+            (uiState.mapLayer == MapLayer.Recycling && locatedState.filteredPoints.isEmpty()) ||
+            (uiState.mapLayer == MapLayer.Biotoilets && locatedState.filteredBiotoilets.isEmpty()) ||
+            (uiState.mapLayer == MapLayer.WaterStations && locatedState.filteredWaterStations.isEmpty()) ||
             (uiState.mapLayer == MapLayer.EcoReports && uiState.filteredEcoReports.isEmpty())
-        )) {
+        ) {
             EmptyMapResult(
                 modifier = Modifier
                     .align(Alignment.Center)
@@ -1119,14 +1126,14 @@ private const val LOCATION_CHOICE_KEY = "location_choice"
 private const val LOCATION_CHOICE_ALWAYS = "always"
 private const val LOCATION_CHOICE_NEVER = "never"
 
-private fun Context.hasLocationPermission(): Boolean {
+internal fun Context.hasLocationPermission(): Boolean {
     val fineLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
     val coarseLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION)
     return fineLocation == PackageManager.PERMISSION_GRANTED ||
         coarseLocation == PackageManager.PERMISSION_GRANTED
 }
 
-private fun Context.isDeviceLocationEnabled(): Boolean {
+internal fun Context.isDeviceLocationEnabled(): Boolean {
     val locationManager = getSystemService(Context.LOCATION_SERVICE) as LocationManager
     return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         locationManager.isLocationEnabled

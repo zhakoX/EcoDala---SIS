@@ -200,7 +200,17 @@ fun EcoLocalization(
     languageTag: String,
     content: @Composable () -> Unit
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val localizedContext = androidx.compose.runtime.remember(context, configuration, languageTag) {
+        val override = android.content.res.Configuration().apply {
+            setLocale(java.util.Locale.forLanguageTag(languageTag))
+        }
+        android.view.ContextThemeWrapper(context, 0).apply { applyOverrideConfiguration(override) }
+    }
     CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalContext provides localizedContext,
+        androidx.compose.ui.platform.LocalConfiguration provides localizedContext.resources.configuration,
         LocalEcoStrings provides ecoStringsFor(languageTag),
         content = content
     )
@@ -223,7 +233,7 @@ private fun EcoStrings.localized(en: String, ru: String, kk: String): String {
 }
 
 val EcoStrings.biotoilets: String
-    get() = localized("Biotoilets", "Биотуалеты", "Биотуалеттер")
+    get() = localized("Toilets", "Туалеты", "Дәретханалар")
 
 val EcoStrings.waterStations: String
     get() = localized("Water Stations", "Питьевая вода", "Су станциялары")
@@ -606,8 +616,8 @@ private val englishEcoStrings = EcoStrings(
     active = "Active",
     completed = "Completed",
     locked = "Locked",
-    ecoSpecialTitle = "Eco-Special: Park Clean-up",
-    ecoSpecialSubtitle = "Join the community this Saturday for double points!",
+    ecoSpecialTitle = "Special challenges",
+    ecoSpecialSubtitle = "No special challenges are active right now.",
     leaderboard = "Leaderboard",
     students = "Students",
     faculties = "Faculties",
@@ -619,7 +629,7 @@ private val englishEcoStrings = EcoStrings(
     memberSince = { "Member since $it" },
     kgWaste = "kg Waste",
     trees = "Trees",
-    sustainabilityScore = "Sustainability Score",
+    sustainabilityScore = "Level progress",
     topContributorText = "You're in the top 12%\nof contributors this\nmonth!",
     nextMilestone = "Next Milestone: Level 5",
     myAchievements = "My Achievements",
@@ -668,7 +678,7 @@ private val englishEcoStrings = EcoStrings(
     settingsDataSecuritySubtitle = "Account protection and data export",
     settingsInfo = "Settings are stored locally with DataStore and can be synced with the backend later.",
     thisMonthImpact = "This Month Impact",
-    streakSummary = { days, points -> "$days day streak - next +$points pts" },
+    streakSummary = { days, best -> "$days day streak - Best: $best" },
     recycled = "Recycled",
     submits = "Submits",
     wasteLabel = "Waste",
@@ -776,8 +786,8 @@ private val englishEcoStrings = EcoStrings(
     supportFaqAnswer = {
         when (it) {
             "Points are added after a confirmed waste submission or completed challenge." -> "Points are added after a confirmed waste submission or completed challenge."
-            "Yes. Send the address, photo and accepted waste types through support." -> "Yes. Send the address, photo and accepted waste types through support."
-            "The demo flow is prepared for Kazakhstan, starting with Almaty and Astana." -> "The demo flow is prepared for Kazakhstan, starting with Almaty and Astana."
+            "Share the address and accepted materials with your chosen recipient using the share button." -> "Share the address and accepted materials with your chosen recipient using the share button."
+            "Coverage depends on available local data. Check the area you are interested in." -> "Coverage depends on available local data. Check the area you are interested in."
             else -> it
         }
     },
@@ -886,8 +896,8 @@ private val russianEcoStrings = englishEcoStrings.copy(
     active = "Активно",
     completed = "Выполнено",
     locked = "Закрыто",
-    ecoSpecialTitle = "Эко-спец: уборка парка",
-    ecoSpecialSubtitle = "Присоединяйтесь в субботу и получите двойные баллы!",
+    ecoSpecialTitle = "Особые задания",
+    ecoSpecialSubtitle = "Сейчас нет активных особых заданий.",
     leaderboard = "Рейтинг",
     students = "Студенты",
     faculties = "Факультеты",
@@ -899,7 +909,7 @@ private val russianEcoStrings = englishEcoStrings.copy(
     memberSince = { "Участник с $it" },
     kgWaste = "кг отходов",
     trees = "Деревья",
-    sustainabilityScore = "Индекс устойчивости",
+    sustainabilityScore = "Прогресс уровня",
     topContributorText = "Вы в топ 12%\nучастников этого\nмесяца!",
     nextMilestone = "Следующая цель: уровень 5",
     myAchievements = "Мои достижения",
@@ -948,7 +958,7 @@ private val russianEcoStrings = englishEcoStrings.copy(
     settingsDataSecuritySubtitle = "Защита аккаунта и экспорт данных",
     settingsInfo = "Настройки сохраняются локально через DataStore, позже можно синхронизировать с backend.",
     thisMonthImpact = "Вклад за месяц",
-    streakSummary = { days, points -> "$days дн. серия - далее +$points баллов" },
+    streakSummary = { days, best -> "Серия: $days дн. - Рекорд: $best" },
     recycled = "Переработано",
     submits = "Сдачи",
     wasteLabel = "Отходы",
@@ -967,6 +977,7 @@ private val russianEcoStrings = englishEcoStrings.copy(
     localizedDate = {
         when (it) {
             "Today" -> "Сегодня"
+            "Unlocked" -> "Открыто"
             "Yesterday" -> "Вчера"
             "2 days ago" -> "2 дня назад"
             "3 days ago" -> "3 дня назад"
@@ -983,6 +994,8 @@ private val russianEcoStrings = englishEcoStrings.copy(
     localizedAchievementTitle = {
         when (it) {
             "First Recycling" -> "Первая переработка"
+            "Plastic Saver" -> "Сбор пластика"
+            "7 Day Streak" -> "7 дней подряд"
             "100 Points" -> "100 баллов"
             "Challenge Joined" -> "Участие в челлендже"
             "Tree Keeper" -> "Хранитель дерева"
@@ -994,6 +1007,11 @@ private val russianEcoStrings = englishEcoStrings.copy(
     localizedAchievementDescription = {
         when (it) {
             "Completed first recycling task" -> "Выполнена первая задача по переработке"
+            "Submit your first recyclable waste" -> "Сдайте вторсырьё впервые"
+            "Earn your first 100 EcoDala points" -> "Наберите первые 100 баллов EcoDala"
+            "Complete your first daily challenge" -> "Выполните первое ежедневное задание"
+            "Recycle 10 kg of plastic" -> "Сдайте 10 кг пластика"
+            "Keep recycling activity for 7 active days" -> "Сдавайте вторсырьё 7 дней подряд"
             "Reached 100 eco points" -> "Набрано 100 эко-баллов"
             "Joined your first challenge" -> "Вы присоединились к первому челленджу"
             "Reach virtual tree level 5" -> "Достигните 5 уровня виртуального дерева"
@@ -1069,8 +1087,8 @@ private val russianEcoStrings = englishEcoStrings.copy(
     supportFaqAnswer = {
         when (it) {
             "Points are added after a confirmed waste submission or completed challenge." -> "Баллы добавляются после подтвержденной сдачи отходов или выполненного челленджа."
-            "Yes. Send the address, photo and accepted waste types through support." -> "Да. Отправьте адрес, фото и принимаемые типы отходов через поддержку."
-            "The demo flow is prepared for Kazakhstan, starting with Almaty and Astana." -> "Демо-сценарий подготовлен для Казахстана, начиная с Алматы и Астаны."
+            "Share the address and accepted materials with your chosen recipient using the share button." -> "Нажмите «Поделиться» и выберите, кому отправить адрес и список материалов."
+            "Coverage depends on available local data. Check the area you are interested in." -> "Покрытие зависит от доступных данных. Проверьте нужный район в приложении."
             else -> it
         }
     },
@@ -1195,8 +1213,8 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     active = "Белсенді",
     completed = "Аяқталды",
     locked = "Құлыптаулы",
-    ecoSpecialTitle = "Эко-арнайы: парк тазалау",
-    ecoSpecialSubtitle = "Сенбі күні қосылып, екі есе балл алыңыз!",
+    ecoSpecialTitle = "Арнайы тапсырмалар",
+    ecoSpecialSubtitle = "Қазір белсенді арнайы тапсырмалар жоқ.",
     leaderboard = "Рейтинг",
     students = "Студенттер",
     faculties = "Факультеттер",
@@ -1208,7 +1226,7 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     memberSince = { "$it бастап қатысушы" },
     kgWaste = "кг қалдық",
     trees = "Ағаштар",
-    sustainabilityScore = "Тұрақтылық ұпайы",
+    sustainabilityScore = "Деңгей барысы",
     topContributorText = "Сіз осы айдағы\nқатысушылардың\nтоп 12%-ындасыз!",
     nextMilestone = "Келесі мақсат: 5-деңгей",
     myAchievements = "Менің жетістіктерім",
@@ -1257,7 +1275,7 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     settingsDataSecuritySubtitle = "Аккаунтты қорғау және деректерді экспорттау",
     settingsInfo = "Баптаулар DataStore арқылы локалды сақталады, кейін backend-пен синхрондауға болады.",
     thisMonthImpact = "Осы айдағы үлес",
-    streakSummary = { days, points -> "$days күндік серия - келесі +$points балл" },
+    streakSummary = { days, best -> "Қатарынан $days күн - Рекорд: $best" },
     recycled = "Өңделді",
     submits = "Тапсырулар",
     wasteLabel = "Қалдық",
@@ -1276,6 +1294,7 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     localizedDate = {
         when (it) {
             "Today" -> "Бүгін"
+            "Unlocked" -> "Ашылды"
             "Yesterday" -> "Кеше"
             "2 days ago" -> "2 күн бұрын"
             "3 days ago" -> "3 күн бұрын"
@@ -1292,6 +1311,8 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     localizedAchievementTitle = {
         when (it) {
             "First Recycling" -> "Алғашқы қайта өңдеу"
+            "Plastic Saver" -> "Пластик жинаушы"
+            "7 Day Streak" -> "7 күн қатарынан"
             "100 Points" -> "100 балл"
             "Challenge Joined" -> "Челленджге қосылды"
             "Tree Keeper" -> "Ағаш сақшысы"
@@ -1303,6 +1324,11 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     localizedAchievementDescription = {
         when (it) {
             "Completed first recycling task" -> "Алғашқы қайта өңдеу тапсырмасы орындалды"
+            "Submit your first recyclable waste" -> "Қайта өңдеуге алғаш рет тапсырыңыз"
+            "Earn your first 100 EcoDala points" -> "Алғашқы 100 EcoDala ұпайын жинаңыз"
+            "Complete your first daily challenge" -> "Алғашқы күнделікті тапсырманы орындаңыз"
+            "Recycle 10 kg of plastic" -> "10 кг пластик тапсырыңыз"
+            "Keep recycling activity for 7 active days" -> "7 күн қатарынан қайта өңдеуге тапсырыңыз"
             "Reached 100 eco points" -> "100 эко-балл жиналды"
             "Joined your first challenge" -> "Алғашқы челленджге қосылдыңыз"
             "Reach virtual tree level 5" -> "Виртуалды ағаштың 5-деңгейіне жетіңіз"
@@ -1378,8 +1404,8 @@ private val kazakhEcoStrings = englishEcoStrings.copy(
     supportFaqAnswer = {
         when (it) {
             "Points are added after a confirmed waste submission or completed challenge." -> "Балл расталған қалдық тапсырудан немесе аяқталған челленджден кейін қосылады."
-            "Yes. Send the address, photo and accepted waste types through support." -> "Иә. Мекенжайды, фотоны және қабылданатын қалдық түрлерін қолдау арқылы жіберіңіз."
-            "The demo flow is prepared for Kazakhstan, starting with Almaty and Astana." -> "Демо сценарий Қазақстанға, алдымен Алматы мен Астанаға дайындалған."
+            "Share the address and accepted materials with your chosen recipient using the share button." -> "Мекенжай мен материалдар тізімін жіберу үшін бөлісу түймесін басып, алушыны таңдаңыз."
+            "Coverage depends on available local data. Check the area you are interested in." -> "Қамту жергілікті деректерге байланысты. Қажетті ауданды қолданбадан тексеріңіз."
             else -> it
         }
     },
